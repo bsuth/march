@@ -8,18 +8,25 @@ import routes/home/message.{type Message}
 import routes/home/model.{type Model}
 
 pub fn view(model: Model) {
-  html.div([attribute.class("py-16 flex flex-col gap-16")], [
-    hero_view(model),
-    how_to_play_view(),
-    // TODO: add interactive tutorial on home page?
-  ])
+  html.div(
+    [
+      attribute.class("max-w-5xl mx-auto"),
+      attribute.class("flex flex-col gap-16"),
+      attribute.class("md:p-16 max-md:p-8"),
+    ],
+    [
+      hero_view(model),
+      how_to_play_view(),
+      // TODO: add interactive tutorial on home page?
+    ],
+  )
 }
 
 fn hero_view(model: Model) {
   html.div(
     [
-      attribute.class("w-full max-w-5xl m-auto px-16"),
       attribute.class("flex justify-around items-center gap-8"),
+      attribute.class("md:flex-row max-md:flex-col"),
     ],
     [
       html.div([attribute.class("flex flex-col gap-4")], [
@@ -35,12 +42,18 @@ fn hero_view(model: Model) {
       ]),
       // TODO: make this a real game replay?
       // TODO: remove cursor-pointer
-      html.div([attribute.class("w-48 h-48")], [
-        board.element([
-          board.position(model.hero_engine.position),
-          board.settings(model.hero_engine.kernel.settings),
-        ]),
-      ]),
+      html.div(
+        [
+          attribute.class("md:w-48 md:h-48"),
+          attribute.class("max-md:w-64 max-md:h-64"),
+        ],
+        [
+          board.element([
+            board.position(model.hero_engine.position),
+            board.settings(model.hero_engine.kernel.settings),
+          ]),
+        ],
+      ),
     ],
   )
 }
@@ -49,8 +62,8 @@ fn how_to_play_view() {
   section_view("How to Play", [
     html.div(
       [
-        attribute.class("max-w-4xl m-auto px-16"),
-        attribute.class("grid grid-cols-3 items-start gap-8"),
+        attribute.class("grid items-start gap-8"),
+        attribute.class("md:grid-cols-3 max-md:grid-cols-1"),
       ],
       [
         how_to_play_step_view(
@@ -103,9 +116,9 @@ fn section_view(title: String, children: List(Element(Message))) {
     html.div(
       [attribute.class("w-full flex justify-center items-center gap-4")],
       [
-        html.hr([attribute.class("w-1/5 opacity-40")]),
+        html.hr([attribute.class("grow opacity-40")]),
         html.text(title),
-        html.hr([attribute.class("w-1/5 opacity-40")]),
+        html.hr([attribute.class("grow opacity-40")]),
       ],
     ),
     ..children
