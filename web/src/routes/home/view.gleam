@@ -17,7 +17,6 @@ pub fn view(model: Model) {
     [
       hero_view(model),
       how_to_play_view(),
-      // TODO: add interactive tutorial on home page?
     ],
   )
 }
@@ -41,7 +40,6 @@ fn hero_view(model: Model) {
         ]),
       ]),
       // TODO: make this a real game replay?
-      // TODO: remove cursor-pointer
       html.div(
         [
           attribute.class("md:w-48 md:h-48"),

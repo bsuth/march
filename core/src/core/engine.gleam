@@ -184,7 +184,7 @@ pub fn validate_turn_request(engine: Engine, turn_request: turn.Request) {
       |> list.reverse()
       |> list.all(fn(move) {
         position.is_occupied(engine.position, move.0, active_player.index)
-        && move.is_march_index(
+        && move.is_valid_march_direction(
           move.0,
           move.1,
           engine.active_player_index,

@@ -2,10 +2,10 @@ import blocks/board
 import core/engine.{type Engine}
 import core/engine/move
 import core/engine/player
-import core/engine/position_card
 import core/engine/settings
 import core/engine/turn
 import core/util
+import gleam/bool
 import gleam/dict
 import gleam/dynamic/decode
 import gleam/json
@@ -34,6 +34,10 @@ pub fn engine(engine: Engine) {
 
 pub fn flipped(flipped: Bool) {
   attribute.property("flipped", json.bool(flipped))
+}
+
+pub fn highlights(highlights: Bool) {
+  attribute.property("highlights", json.bool(highlights))
 }
 
 pub fn turn_request(turn_request: turn.Request) {
@@ -68,6 +72,9 @@ pub fn register() {
     component.on_property_change("flipped", {
       decode.bool |> decode.map(PropsChangedFlipped)
     }),
+    component.on_property_change("highlights", {
+      decode.bool |> decode.map(PropsChangedHighlights)
+    }),
     component.on_property_change("turn_request", {
       turn.request_decoder() |> decode.map(PropsChangedTurnRequest)
     }),
@@ -84,6 +91,7 @@ type Model {
     class: String,
     engine: Engine,
     flipped: Bool,
+    highlights: Bool,
     hover_index: Option(Int),
     turn_request: turn.Request,
   )
@@ -97,6 +105,7 @@ fn init(_) {
         |> engine.new_kernel()
         |> engine.new(),
       flipped: False,
+      highlights: True,
       hover_index: option.None,
       turn_request: turn.Request(option.None, [], option.None),
     ),
@@ -112,10 +121,15 @@ pub type Message {
   PropsChangedClass(String)
   PropsChangedEngine(Engine)
   PropsChangedFlipped(Bool)
+  PropsChangedHighlights(Bool)
   PropsChangedTurnRequest(turn.Request)
 
-  OnCellClick(Int)
-  OnFocusOut
+  Hover(Int)
+  Lead(Int, Int)
+  March(Int)
+  Noop
+  Undo
+  Unhover
 }
 
 fn update(model: Model, message: Message) {
@@ -123,187 +137,58 @@ fn update(model: Model, message: Message) {
     PropsChangedClass(class) -> #(Model(..model, class:), effect.none())
     PropsChangedEngine(engine) -> #(Model(..model, engine:), effect.none())
     PropsChangedFlipped(flipped) -> #(Model(..model, flipped:), effect.none())
+    PropsChangedHighlights(highlights) -> #(
+      Model(..model, highlights:),
+      effect.none(),
+    )
     PropsChangedTurnRequest(turn_request) -> #(
       Model(..model, turn_request:),
       effect.none(),
     )
 
-    OnCellClick(click_index) -> update_on_cell_click(model, click_index)
-    OnFocusOut -> #(Model(..model, hover_index: option.None), effect.none())
-  }
-}
-
-fn update_on_cell_click(model: Model, click_index: Int) {
-  use <- yuzu.none(model.engine.loser, #(model, effect.none()))
-
-  use <- yuzu.false(
-    model.engine.players
-      |> util.get_list_index(model.engine.active_player_index)
-      |> result.map(player.is_observed)
-      |> result.unwrap(True),
-    #(model, effect.none()),
-  )
-
-  let last_dest_index = case model.turn_request {
-    turn.Request(_, _, option.Some(_)) ->
-      settings.get_base_index(
-        model.engine.kernel.settings,
-        model.engine.active_player_index,
-      )
-
-    turn.Request(_, [_, index, ..], _) -> index
-    turn.Request(option.Some(#(index, _)), [_], _) -> index
-    turn.Request(option.Some(#(_, index)), _, _) -> index
-
-    _ -> -1
-  }
-
-  use <- yuzu.false(click_index == last_dest_index, #(
-    model,
-    event.emit(
-      "update_turn_request",
-      model.turn_request |> turn.undo() |> turn.request_json(),
-    ),
-  ))
-
-  case model.turn_request {
-    turn.Request(_, _, option.Some(_)) -> #(model, effect.none())
-    turn.Request(option.Some(lead), ..) ->
-      update_on_cell_click_march(model, click_index, lead)
-    _ -> update_on_cell_click_lead(model, click_index)
-  }
-}
-
-fn update_on_cell_click_lead(model: Model, click_index: Int) {
-  use <- yuzu.false(option.Some(click_index) == model.hover_index, #(
-    Model(..model, hover_index: option.None),
-    effect.none(),
-  ))
-
-  use click_cell <- yuzu.ok(dict.get(model.engine.position, click_index), #(
-    model,
-    effect.none(),
-  ))
-
-  case model.hover_index, click_cell {
-    option.None, option.Some(click_card) -> {
-      case click_card.player_index == model.engine.active_player_index {
-        True -> #(
-          Model(..model, hover_index: option.Some(click_index)),
-          effect.none(),
-        )
-        False -> #(model, effect.none())
-      }
-    }
-
-    option.Some(hover_index), option.None ->
-      update_on_cell_click_lead_move(model, hover_index, click_index)
-
-    option.Some(hover_index), option.Some(click_card) -> {
-      use hover_card <- yuzu.some(
-        model.engine.position
-          |> dict.get(hover_index)
-          |> result.unwrap(option.None),
-        #(model, effect.none()),
-      )
-
-      use <- yuzu.false(hover_card.player_index == click_card.player_index, #(
-        Model(..model, hover_index: option.Some(click_index)),
-        effect.none(),
-      ))
-
-      use <- yuzu.true(position_card.can_capture(hover_card, click_card), #(
-        Model(..model, hover_index: option.None),
-        effect.none(),
-      ))
-
-      update_on_cell_click_lead_move(model, hover_index, click_index)
-    }
-
-    _, _ -> #(model, effect.none())
-  }
-}
-
-fn update_on_cell_click_lead_move(
-  model: Model,
-  source_index: Int,
-  dest_index: Int,
-) {
-  let valid_dest_indices =
-    move.list_valid_dest_indices(
-      source_index,
-      model.engine.active_player_index,
-      model.engine.position,
-      model.engine.kernel.settings,
+    Hover(hover_index) -> #(
+      Model(..model, hover_index: option.Some(hover_index)),
+      effect.none(),
     )
 
-  use <- yuzu.true(list.contains(valid_dest_indices, dest_index), #(
-    Model(..model, hover_index: option.None),
-    effect.none(),
-  ))
+    Lead(source_index, dest_index) -> #(
+      Model(..model, hover_index: option.None),
+      event.emit(
+        "update_turn_request",
+        turn.request_json(
+          turn.Request(
+            ..model.turn_request,
+            lead: option.Some(#(source_index, dest_index)),
+          ),
+        ),
+      ),
+    )
 
-  let lead = option.Some(#(source_index, dest_index))
-  let turn_request = turn.Request(..model.turn_request, lead:)
+    March(source_index) -> #(
+      model,
+      event.emit(
+        "update_turn_request",
+        turn.request_json(
+          turn.Request(
+            ..model.turn_request,
+            marches: list.prepend(model.turn_request.marches, source_index),
+          ),
+        ),
+      ),
+    )
 
-  #(
-    Model(..model, hover_index: option.None),
-    event.emit("update_turn_request", turn.request_json(turn_request)),
-  )
-}
+    Noop -> #(model, effect.none())
 
-fn update_on_cell_click_march(
-  model: Model,
-  click_index: Int,
-  lead: #(Int, Int),
-) {
-  use click_card <- yuzu.some(
-    model.engine.position |> dict.get(click_index) |> result.unwrap(option.None),
-    #(model, effect.none()),
-  )
+    Undo -> #(
+      model,
+      event.emit(
+        "update_turn_request",
+        model.turn_request |> turn.undo() |> turn.request_json(),
+      ),
+    )
 
-  use <- yuzu.true(
-    click_card.player_index == model.engine.active_player_index,
-    #(model, effect.none()),
-  )
-
-  use <- yuzu.false(
-    model.turn_request.marches
-      |> list.prepend(lead.1)
-      |> list.prepend(lead.0)
-      |> list.contains(click_index),
-    #(model, effect.none()),
-  )
-
-  let dest_index = case model.turn_request.marches {
-    [head, ..] -> head
-    _ -> lead.0
+    Unhover -> #(Model(..model, hover_index: option.None), effect.none())
   }
-
-  use <- yuzu.true(
-    move.is_march_index(
-      click_index,
-      dest_index,
-      model.engine.active_player_index,
-      model.engine.position,
-      model.engine.kernel.settings,
-    ),
-    #(model, effect.none()),
-  )
-
-  use <- yuzu.true(
-    click_index
-      |> move.list_raw_dest_indices(
-        model.engine.position,
-        model.engine.kernel.settings,
-      )
-      |> list.contains(dest_index),
-    #(model, effect.none()),
-  )
-
-  let marches = list.prepend(model.turn_request.marches, click_index)
-  let turn_request = turn.Request(..model.turn_request, marches:)
-
-  #(model, event.emit("update_turn_request", turn.request_json(turn_request)))
 }
 
 // -----------------------------------------------------------------------------
@@ -311,13 +196,148 @@ fn update_on_cell_click_march(
 // -----------------------------------------------------------------------------
 
 fn view(model: Model) {
+  let cell_click_messages = case model.highlights {
+    True -> get_cell_click_messages(model)
+    False -> dict.new()
+  }
+
+  let cell_classes =
+    dict.map_values(cell_click_messages, fn(_, message) {
+      case message {
+        Hover(..) | Lead(..) | March(..) -> "card_highlight_green"
+        Undo | Unhover -> "card_highlight_red"
+        _ -> ""
+      }
+    })
+
   board.element([
+    board.cell_classes(cell_classes),
     board.class(model.class),
     board.flipped(model.flipped),
     board.highlight_index(model.hover_index),
     board.position(model.engine.position),
     board.settings(model.engine.kernel.settings),
-    board.on_board_focusout(OnFocusOut),
-    board.on_cell_click(OnCellClick),
+    board.on_board_focusout(Unhover),
+    board.on_cell_click(fn(click_index) {
+      cell_click_messages
+      |> dict.get(click_index)
+      |> result.unwrap(Noop)
+    }),
   ])
+}
+
+// -----------------------------------------------------------------------------
+// Lib
+// -----------------------------------------------------------------------------
+
+fn get_cell_click_messages(model: Model) {
+  use <- yuzu.none(model.engine.loser, dict.new())
+
+  [
+    get_cell_click_hover_source_messages(model),
+    get_cell_click_hover_dest_messages(model),
+    get_cell_click_march_messages(model),
+    get_cell_click_undo_messages(model),
+  ]
+  |> list.flatten()
+  |> dict.from_list()
+}
+
+fn get_cell_click_hover_source_messages(model: Model) {
+  use <- yuzu.none(model.hover_index, [])
+  use <- yuzu.none(model.turn_request.lead, [])
+
+  use <- yuzu.false(
+    model.engine.players
+      |> util.get_list_index(model.engine.active_player_index)
+      |> result.map(player.is_observed)
+      |> result.unwrap(True),
+    [],
+  )
+
+  model.engine.position
+  |> dict.to_list()
+  |> list.filter_map(fn(position_tuple) {
+    use position_card <- yuzu.some(position_tuple.1, Error(Nil))
+
+    use <- yuzu.true(
+      position_card.player_index == model.engine.active_player_index,
+      Error(Nil),
+    )
+
+    Ok(#(position_tuple.0, Hover(position_tuple.0)))
+  })
+}
+
+fn get_cell_click_hover_dest_messages(model: Model) {
+  use hover_index <- yuzu.some(model.hover_index, [])
+
+  hover_index
+  |> move.list_valid_dest_indices(
+    model.engine.active_player_index,
+    model.engine.position,
+    model.engine.kernel.settings,
+  )
+  |> list.map(fn(dest_index) { #(dest_index, Lead(hover_index, dest_index)) })
+  |> list.prepend(#(hover_index, Unhover))
+}
+
+fn get_cell_click_march_messages(model: Model) {
+  use march_dest_index <- yuzu.some(
+    case model.turn_request {
+      turn.Request(_, [dest_index, ..], option.None) -> option.Some(dest_index)
+      turn.Request(option.Some(#(dest_index, _)), [], option.None) ->
+        option.Some(dest_index)
+      _ -> option.None
+    },
+    [],
+  )
+
+  let turn_dest_indices = case model.turn_request.lead {
+    option.Some(#(lead_source_index, lead_dest_index)) ->
+      model.turn_request.marches
+      |> list.prepend(lead_source_index)
+      |> list.prepend(lead_dest_index)
+    option.None -> model.turn_request.marches
+  }
+
+  march_dest_index
+  |> move.list_valid_source_indices(
+    model.engine.active_player_index,
+    model.engine.position,
+    model.engine.kernel.settings,
+  )
+  |> list.filter(fn(source_index) {
+    turn_dest_indices
+    |> list.contains(source_index)
+    |> bool.negate()
+  })
+  |> list.filter(move.is_valid_march_direction(
+    _,
+    march_dest_index,
+    model.engine.active_player_index,
+    model.engine.position,
+    model.engine.kernel.settings,
+  ))
+  |> list.map(fn(source_index) { #(source_index, March(source_index)) })
+}
+
+fn get_cell_click_undo_messages(model: Model) {
+  case model.turn_request {
+    turn.Request(_, _, option.Some(_)) -> [
+      #(
+        settings.get_base_index(
+          model.engine.kernel.settings,
+          model.engine.active_player_index,
+        ),
+        Undo,
+      ),
+    ]
+
+    turn.Request(_, [_, index, ..], _) -> [#(index, Undo)]
+    turn.Request(option.Some(#(index, _)), [_], _) -> [#(index, Undo)]
+    turn.Request(option.Some(#(_, index)), _, _) -> [#(index, Undo)]
+
+    _ -> []
+  }
 }

@@ -26,6 +26,10 @@ pub fn class(class: String) {
   attribute.property("class", json.string(class))
 }
 
+pub fn highlight(highlight: Bool) {
+  attribute.property("highlight", json.bool(highlight))
+}
+
 pub fn player(player: Player) {
   attribute.property("player", player.json(player))
 }
@@ -59,6 +63,9 @@ pub fn register() {
     component.on_property_change("class", {
       decode.string |> decode.map(PropsChangedClass)
     }),
+    component.on_property_change("highlight", {
+      decode.bool |> decode.map(PropsChangedHighlight)
+    }),
     component.on_property_change("player", {
       player.decoder() |> decode.map(PropsChangedPlayer)
     }),
@@ -74,7 +81,13 @@ pub fn register() {
 // -----------------------------------------------------------------------------
 
 type Model {
-  Model(card_art: CardArt, class: String, player: Player, vertical: Bool)
+  Model(
+    card_art: CardArt,
+    class: String,
+    highlight: Bool,
+    player: Player,
+    vertical: Bool,
+  )
 }
 
 fn init(_) {
@@ -82,6 +95,7 @@ fn init(_) {
     Model(
       card_art: card_art.DefaultBlack,
       class: "",
+      highlight: False,
       player: player.Observed(0, 0, 0, []),
       vertical: False,
     ),
@@ -96,6 +110,7 @@ fn init(_) {
 type Message {
   PropsChangedCardArt(CardArt)
   PropsChangedClass(String)
+  PropsChangedHighlight(Bool)
   PropsChangedPlayer(Player)
   PropsChangedVertical(Bool)
 
@@ -106,6 +121,10 @@ fn update(model: Model, msg: Message) {
   case msg {
     PropsChangedCardArt(card_art) -> #(Model(..model, card_art:), effect.none())
     PropsChangedClass(class) -> #(Model(..model, class:), effect.none())
+    PropsChangedHighlight(highlight) -> #(
+      Model(..model, highlight:),
+      effect.none(),
+    )
     PropsChangedPlayer(player) -> #(Model(..model, player:), effect.none())
     PropsChangedVertical(vertical) -> #(
       Model(..model, vertical:),
@@ -126,7 +145,11 @@ fn view(model: Model) {
       list.map(hand, fn(card) {
         blocks_card.element([
           attribute.class("h-full"),
-          blocks_card.class("h-full cursor-pointer"),
+          case model.highlight {
+            True -> attribute.class("card_highlight_green")
+            False -> attribute.none()
+          },
+          blocks_card.class("h-full"),
           blocks_card.card_art(model.card_art),
           blocks_card.variant(blocks_card.Front(card.face, card.suit)),
           event.on_click(CardClick(card)),

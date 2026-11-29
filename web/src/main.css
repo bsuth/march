@@ -99,4 +99,35 @@
     @apply font-bold;
     @apply text-lg;
   }
+
+  .card_highlight_green, .card_highlight_red {
+    position: relative;
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .card_highlight_green {
+    &::after {
+      box-shadow:inset 0 0 0 4px #00ff0088;
+    }
+
+    &:hover::after {
+      box-shadow:inset 0 0 0 4px #00ff00ff;
+    }
+  }
+
+  .card_highlight_red {
+    &::after {
+      box-shadow:inset 0 0 0 4px #ff000088;
+    }
+
+    &:hover::after {
+      box-shadow:inset 0 0 0 4px #ff0000ff;
+    }
+  }
 }

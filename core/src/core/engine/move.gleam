@@ -135,7 +135,7 @@ fn list_trait_dest_indices(
   })
 }
 
-pub fn is_march_index(
+pub fn is_valid_march_direction(
   source_index: Int,
   dest_index: Int,
   player_index: Int,
@@ -144,9 +144,11 @@ pub fn is_march_index(
 ) {
   use source_card <- position.use_some(position, source_index, False)
 
-  let traits = mode.to_traits(settings.mode, source_card.face)
-
-  use <- yuzu.false_(list.contains(traits, trait.AnyMarch))
+  use <- yuzu.false_(
+    settings.mode
+    |> mode.to_traits(source_card.face)
+    |> list.contains(trait.AnyMarch),
+  )
 
   let source_column = source_index % settings.board.width
   let source_row = source_index / settings.board.width

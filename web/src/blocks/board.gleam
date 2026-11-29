@@ -3,7 +3,7 @@ import core/engine/card_art
 import core/engine/position.{type Position}
 import core/engine/settings.{type Settings}
 import core/util
-import gleam/dict
+import gleam/dict.{type Dict}
 import gleam/dynamic/decode
 import gleam/int
 import gleam/json
@@ -22,6 +22,16 @@ import lustre/event
 // -----------------------------------------------------------------------------
 // Props / Events
 // -----------------------------------------------------------------------------
+
+pub fn cell_classes(cell_classes: Dict(Int, String)) {
+  attribute.property(
+    "cell_classes",
+    cell_classes
+      |> dict.to_list()
+      |> list.map(fn(kv) { #(int.to_string(kv.0), json.string(kv.1)) })
+      |> json.object(),
+  )
+}
 
 pub fn class(class: String) {
   attribute.property("class", json.string(class))
@@ -69,6 +79,17 @@ pub fn element(attrs: List(Attribute(message))) {
 
 pub fn register() {
   lustre.component(init, update, view, [
+    component.on_property_change("cell_classes", {
+      decode.string
+      |> decode.then(fn(key) {
+        case int.parse(key) {
+          Ok(key) -> decode.success(key)
+          _ -> decode.failure(0, "cell_classes")
+        }
+      })
+      |> decode.dict(decode.string)
+      |> decode.map(PropsChangedCellClasses)
+    }),
     component.on_property_change("class", {
       decode.string |> decode.map(PropsChangedClass)
     }),
@@ -94,6 +115,7 @@ pub fn register() {
 
 type Model {
   Model(
+    cell_classes: Dict(Int, String),
     class: String,
     flipped: Bool,
     highlight_index: Option(Int),
@@ -107,6 +129,7 @@ fn init(_) {
 
   #(
     Model(
+      cell_classes: dict.new(),
       class: "",
       flipped: False,
       highlight_index: option.None,
@@ -122,6 +145,7 @@ fn init(_) {
 // -----------------------------------------------------------------------------
 
 pub type Message {
+  PropsChangedCellClasses(Dict(Int, String))
   PropsChangedClass(String)
   PropsChangedFlipped(Bool)
   PropsChangedHighlightIndex(Option(Int))
@@ -134,6 +158,10 @@ pub type Message {
 
 fn update(model: Model, message: Message) {
   case message {
+    PropsChangedCellClasses(cell_classes) -> #(
+      Model(..model, cell_classes:),
+      effect.none(),
+    )
     PropsChangedClass(class) -> #(Model(..model, class:), effect.none())
     PropsChangedFlipped(flipped) -> #(Model(..model, flipped:), effect.none())
     PropsChangedHighlightIndex(highlight_index) -> #(
@@ -191,8 +219,7 @@ fn view(model: Model) {
           [
             html.div(
               [
-                attribute.class("grid gap-0"),
-                attribute.class("border"),
+                attribute.class("grid gap-2"),
                 attribute.style(
                   "grid-template-columns",
                   "repeat(" <> int.to_string(width) <> ", 1fr)",
@@ -217,8 +244,7 @@ fn cell_view(model: Model, cell_index: Int) {
   html.div(
     [
       attribute.style("aspect-ratio", "5 / 7"),
-      attribute.class("border"),
-      attribute.class("cursor-pointer"),
+      attribute.class("bg-(--march-300)"),
       event.on_click(OnCellClick(cell_index)),
     ],
     [
@@ -229,6 +255,10 @@ fn cell_view(model: Model, cell_index: Int) {
           case model.flipped {
             True -> attribute.none()
             False -> attribute.class("-rotate-180")
+          },
+          case dict.get(model.cell_classes, cell_index) {
+            Ok(cell_class) -> attribute.class(cell_class)
+            _ -> attribute.none()
           },
         ],
         [cell_content_view(model, cell_index)],
@@ -254,14 +284,6 @@ fn cell_content_view(model: Model, cell_index: Int) {
     Ok(option.Some(position_card)), _ ->
       card.element([
         attribute.class("w-full h-full"),
-        case option.Some(cell_index) == model.highlight_index {
-          True ->
-            attribute.style(
-              "box-shadow",
-              "inset 0 0 0px 3px var(--march-primary)",
-            )
-          False -> attribute.none()
-        },
         card.class(string.join(
           [
             "w-full h-full object-fill",

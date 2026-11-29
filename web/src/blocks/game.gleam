@@ -150,8 +150,14 @@ fn update(model: Model, msg: Message) {
       Model(..model, preview_engine: option.None),
       effect.none(),
     )
+
     Deploy(card) -> update_deploy(model, card)
-    EndTurn -> update_end_turn(model)
+
+    EndTurn -> #(
+      model,
+      event.emit("turn_end", turn.request_json(model.turn_request)),
+    )
+
     OnUpdateTurnRequest(turn_request) -> #(
       Model(
         ..model,
@@ -163,22 +169,14 @@ fn update(model: Model, msg: Message) {
       ),
       effect.none(),
     )
+
     PreviewTurn(turn_index) -> update_preview_turn(model, turn_index)
+
     Undo -> update_undo(model)
   }
 }
 
 fn update_deploy(model: Model, card: Card) {
-  use <- yuzu.true(
-    model.turn_request_engine.kernel.settings
-      |> settings.get_base_index(model.turn_request_engine.active_player_index)
-      |> dict.get(model.turn_request_engine.position, _)
-      |> result.unwrap(option.None)
-      |> option.is_none()
-      |> bool.or(option.is_some(model.turn_request.deploy)),
-    #(model, effect.none()),
-  )
-
   let turn_request =
     turn.Request(..model.turn_request, deploy: option.Some(card))
 
@@ -186,10 +184,6 @@ fn update_deploy(model: Model, card: Card) {
     engine.preview_turn_request(model.engine, turn_request)
 
   #(Model(..model, turn_request:, turn_request_engine:), effect.none())
-}
-
-fn update_end_turn(model: Model) {
-  #(model, event.emit("turn_end", turn.request_json(model.turn_request)))
 }
 
 fn update_preview_turn(model: Model, turn_index: Int) {
@@ -265,6 +259,7 @@ fn view(model: Model) {
                 attribute.class("w-full h-full"),
                 game_board.engine(engine),
                 game_board.flipped(model.flipped),
+                game_board.highlights(option.is_none(model.preview_engine)),
                 game_board.turn_request(model.turn_request),
                 game_board.on_update_turn_request(OnUpdateTurnRequest),
               ]),
@@ -334,16 +329,30 @@ fn player_hand_view(model: Model, player_index: Int) {
 
   let assert Ok(player) = util.get_list_index(engine.players, player_index)
 
+  let can_deploy = {
+    use <- yuzu.true_(option.is_none(model.preview_engine))
+    use <- yuzu.true_(player.index == engine.active_player_index)
+    use <- yuzu.true_(!player.is_observed(player))
+    use <- yuzu.false_(option.is_some(model.turn_request.deploy))
+
+    model.turn_request_engine.kernel.settings
+    |> settings.get_base_index(player_index)
+    |> dict.get(model.turn_request_engine.position, _)
+    |> result.unwrap(option.None)
+    |> option.is_none()
+  }
+
   player_hand.element([
     model.engine.kernel.settings.card_arts
       |> util.get_list_index(player_index)
       |> result.unwrap(card_art.DefaultBlack)
       |> player_hand.card_art(),
+    player_hand.highlight(can_deploy),
     player_hand.player(player),
     player_hand.vertical(
       engine.kernel.settings.doubles && player_index % 2 == 1,
     ),
-    case player.index == engine.active_player_index {
+    case can_deploy {
       True -> player_hand.on_card_click(Deploy)
       False -> attribute.none()
     },
