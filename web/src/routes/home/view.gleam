@@ -1,5 +1,6 @@
 import blocks/board
 import components/button
+import components/header
 import lustre/attribute.{type Attribute}
 import lustre/element.{type Element}
 import lustre/element/html
@@ -110,15 +111,8 @@ fn how_to_play_step_view(
 }
 
 fn section_view(title: String, children: List(Element(Message))) {
-  html.div([attribute.class("flex flex-col items-center gap-8")], [
-    html.div(
-      [attribute.class("w-full flex justify-center items-center gap-4")],
-      [
-        html.hr([attribute.class("grow opacity-40")]),
-        html.text(title),
-        html.hr([attribute.class("grow opacity-40")]),
-      ],
-    ),
+  html.section([attribute.class("flex flex-col items-center gap-8")], [
+    header.view([attribute.class("w-full")], html.h4([], [html.text(title)])),
     ..children
   ])
 }

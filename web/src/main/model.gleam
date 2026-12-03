@@ -2,6 +2,8 @@ import main/app.{type App}
 import routes/home/model as home
 import routes/learn/model as learn
 import routes/learn_classic/model as learn_classic
+import routes/learn_doubles/model as learn_doubles
+import routes/learn_standard/model as learn_standard
 import routes/lobby/model as lobby
 import routes/match/model as match
 import routes/play/model as play
@@ -13,6 +15,8 @@ pub type Model {
   Home(home.Model)
   Learn(learn.Model)
   LearnClassic(learn_classic.Model)
+  LearnDoubles(learn_doubles.Model)
+  LearnStandard(learn_standard.Model)
   Lobby(lobby.Model)
   Match(match.Model)
   Play(play.Model)
@@ -26,6 +30,8 @@ pub fn get_app(model: Model) {
     Home(route) -> route.app
     Learn(route) -> route.app
     LearnClassic(route) -> route.app
+    LearnDoubles(route) -> route.app
+    LearnStandard(route) -> route.app
     Lobby(route) -> route.app
     Match(route) -> route.app
     Play(route) -> route.app

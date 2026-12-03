@@ -2,31 +2,174 @@ import blocks/game_board
 import blocks/player_hand
 import components/alert
 import components/button
+import components/header
 import core/engine.{type Engine}
 import core/engine/card.{type Card}
 import core/engine/turn
 import core/util
+import gleam/bool
 import gleam/dict
 import gleam/int
 import gleam/list
-import gleam/option.{type Option}
+import gleam/option
 import gleam/result
-import lustre/attribute
+import lib/js
+import lustre/attribute.{type Attribute}
+import lustre/effect
 import lustre/element.{type Element}
 import lustre/element/html
 import lustre/event
 import phosphor
 import yuzu
 
-pub fn root_view(children: List(Element(message))) {
+// -----------------------------------------------------------------------------
+// Init
+// -----------------------------------------------------------------------------
+
+pub type Model(message) {
+  Model(
+    chapters: List(#(String, String)),
+    on_message: fn(Message) -> message,
+    show_table_of_contents: Bool,
+  )
+}
+
+// -----------------------------------------------------------------------------
+// Update
+// -----------------------------------------------------------------------------
+
+pub type Message {
+  ToggleTableOfContents
+}
+
+pub fn update(model: Model(message), message: Message) {
+  case message {
+    ToggleTableOfContents -> #(
+      Model(..model, show_table_of_contents: !model.show_table_of_contents),
+      effect.none(),
+    )
+  }
+}
+
+// -----------------------------------------------------------------------------
+// View
+// -----------------------------------------------------------------------------
+
+pub fn view(
+  model: Model(message),
+  attrs: List(Attribute(message)),
+  children: List(Element(message)),
+) {
   html.div(
     [
       attribute.class("grow w-full max-w-4xl mx-auto p-16"),
       attribute.class("flex flex-col gap-8"),
+      ..attrs
     ],
-    children,
+    list.flatten([
+      case model.show_table_of_contents {
+        True -> [table_of_contents_view(model)]
+        False -> children
+      },
+      [footer_view(model)],
+    ]),
   )
 }
+
+fn table_of_contents_view(model: Model(message)) {
+  let current_pathname = js.window_location_pathname()
+
+  html.div(
+    [
+      attribute.class("w-full max-w-xl m-auto p-16"),
+      attribute.class("flex flex-col justify-center gap-4"),
+    ],
+    [
+      header.view([], html.h6([], [html.text("Table of Contents")])),
+      html.ol(
+        [],
+        list.map(model.chapters, fn(chapter) {
+          html.li([], [
+            html.a(
+              [
+                attribute.class("px-2 py-1 block text-center"),
+                attribute.class("hover:bg-(--march-200)"),
+                case chapter.1 == current_pathname {
+                  True -> attribute.class("text-(--march-primary)")
+                  False -> attribute.none()
+                },
+                attribute.href(chapter.1),
+              ],
+              [html.text(chapter.0)],
+            ),
+          ])
+        }),
+      ),
+    ],
+  )
+}
+
+fn footer_view(model: Model(message)) {
+  let current_pathname = js.window_location_pathname()
+
+  let previous_chapter_pathname =
+    model.chapters
+    |> list.window_by_2()
+    |> list.find_map(fn(window) {
+      case window.1.1 == current_pathname {
+        True -> Ok(window.0.1)
+        False -> Error(Nil)
+      }
+    })
+
+  let next_chapter_pathname =
+    model.chapters
+    |> list.window_by_2()
+    |> list.find_map(fn(window) {
+      case window.0.1 == current_pathname {
+        True -> Ok(window.1.1)
+        False -> Error(Nil)
+      }
+    })
+
+  html.div([attribute.class("flex justify-center items-center gap-2")], [
+    html.a(
+      case previous_chapter_pathname {
+        Ok(pathname) -> [attribute.href(pathname)]
+        _ -> [attribute.class("invisible")]
+      },
+      [
+        button.element([button.class("w-32")], [
+          phosphor.arrow_left_regular([]),
+          html.text("Previous"),
+        ]),
+      ],
+    ),
+    button.element(
+      [
+        attribute.title("Table of Contents"),
+        event.on_click(model.on_message(ToggleTableOfContents)),
+      ],
+      [phosphor.list_bullets_regular([attribute.class("min-h-lh")])],
+    ),
+    html.a(
+      case next_chapter_pathname {
+        Ok(pathname) -> [attribute.href(pathname)]
+        _ -> [attribute.class("invisible")]
+      },
+      [
+        button.element([button.class("w-32")], [
+          html.text("Next"),
+          phosphor.arrow_right_regular([]),
+        ]),
+      ],
+    ),
+  ])
+}
+
+// -----------------------------------------------------------------------------
+// Sub-Views
+// -----------------------------------------------------------------------------
 
 pub fn section_view(
   title: String,
@@ -64,84 +207,6 @@ pub fn split_section_view(
   )
 }
 
-pub fn table_of_contents_view(
-  current_chapter: String,
-  chapters: List(#(String, String)),
-) {
-  html.div(
-    [
-      attribute.class("w-full max-w-xl m-auto p-16"),
-      attribute.class("flex flex-col justify-center gap-4"),
-    ],
-    [
-      html.div([attribute.class("flex justify-center items-center gap-4")], [
-        html.hr([attribute.class("grow opacity-40")]),
-        html.h6([], [html.text("Table of Contents")]),
-        html.hr([attribute.class("grow opacity-40")]),
-      ]),
-      html.ol(
-        [],
-        list.map(chapters, fn(chapter) {
-          html.li([], [
-            html.a(
-              [
-                attribute.class("px-2 py-1 block text-center"),
-                attribute.class("hover:bg-(--march-200)"),
-                case chapter.0 == current_chapter {
-                  True -> attribute.class("text-(--march-primary)")
-                  False -> attribute.none()
-                },
-                attribute.href(chapter.1),
-              ],
-              [html.text(chapter.0)],
-            ),
-          ])
-        }),
-      ),
-    ],
-  )
-}
-
-pub fn footer_view(
-  previous_chapter_url: Option(String),
-  next_chapter_url: Option(String),
-  on_table_of_contents_click: message,
-) {
-  html.div([attribute.class("flex justify-center items-center gap-2")], [
-    html.a(
-      case previous_chapter_url {
-        option.Some(url) -> [attribute.href(url)]
-        option.None -> [attribute.class("invisible")]
-      },
-      [
-        button.element([button.class("w-32")], [
-          phosphor.arrow_left_regular([]),
-          html.text("Previous"),
-        ]),
-      ],
-    ),
-    button.element(
-      [
-        attribute.title("Table of Contents"),
-        event.on_click(on_table_of_contents_click),
-      ],
-      [phosphor.list_bullets_regular([attribute.class("min-h-lh")])],
-    ),
-    html.a(
-      case next_chapter_url {
-        option.Some(url) -> [attribute.href(url)]
-        option.None -> [attribute.class("invisible")]
-      },
-      [
-        button.element([button.class("w-32")], [
-          html.text("Next"),
-          phosphor.arrow_right_regular([]),
-        ]),
-      ],
-    ),
-  ])
-}
-
 pub fn game_view(
   turn_request_engine: Engine,
   turn_request: turn.Request,
@@ -163,6 +228,13 @@ pub fn game_view(
       ]),
     ]),
     player_hand.element([
+      player_hand.highlight(
+        turn_request_engine.position
+        |> dict.get(0)
+        |> result.unwrap(option.None)
+        |> option.is_none()
+        |> bool.or(option.is_some(turn_request.deploy)),
+      ),
       player_hand.player(active_player),
       player_hand.on_card_click(on_deploy),
     ]),
@@ -172,17 +244,17 @@ pub fn game_view(
 pub fn lead_alert_view(engine: Engine, turn_request: turn.Request) {
   case turn_request.lead, engine.kernel.turns {
     option.Some(_), _ ->
-      alert.element([alert.variant(alert.Success)], [
+      alert.view(alert.Success, [], [
         html.text("Has Lead"),
       ])
 
     option.None, [] ->
-      alert.element([alert.variant(alert.Info)], [
+      alert.view(alert.Info, [], [
         html.text("No Lead"),
       ])
 
     option.None, _ ->
-      alert.element([alert.variant(alert.Danger)], [
+      alert.view(alert.Danger, [], [
         html.text("Needs Lead"),
       ])
   }
@@ -191,17 +263,17 @@ pub fn lead_alert_view(engine: Engine, turn_request: turn.Request) {
 pub fn march_alert_view(turn_request: turn.Request) {
   case turn_request.marches {
     [] ->
-      alert.element([alert.variant(alert.Info)], [
+      alert.view(alert.Info, [], [
         html.text("No Marches"),
       ])
 
     [_] ->
-      alert.element([alert.variant(alert.Success)], [
+      alert.view(alert.Success, [], [
         html.text("Has 1 March"),
       ])
 
     _ ->
-      alert.element([alert.variant(alert.Success)], [
+      alert.view(alert.Success, [], [
         html.text(
           "Has "
           <> turn_request.marches |> list.length() |> int.to_string()
@@ -223,17 +295,17 @@ pub fn deployment_alert_view(
 
   case turn_request.deploy, needs_deployment {
     option.Some(_), _ ->
-      alert.element([alert.variant(alert.Success)], [
+      alert.view(alert.Success, [], [
         html.text("Has Deployment"),
       ])
 
     option.None, True ->
-      alert.element([alert.variant(alert.Danger)], [
+      alert.view(alert.Danger, [], [
         html.text("Needs Deployment"),
       ])
 
     option.None, False ->
-      alert.element([alert.variant(alert.Info)], [
+      alert.view(alert.Info, [], [
         html.text("No Deployment"),
       ])
   }
@@ -249,12 +321,12 @@ pub fn capture_alert_view(engine: Engine, turn_request: turn.Request) {
 
   case has_capture {
     True ->
-      alert.element([alert.variant(alert.Success)], [
+      alert.view(alert.Success, [], [
         html.text("Has Capture"),
       ])
 
     False ->
-      alert.element([alert.variant(alert.Info)], [
+      alert.view(alert.Info, [], [
         html.text("No Capture"),
       ])
   }
@@ -263,12 +335,12 @@ pub fn capture_alert_view(engine: Engine, turn_request: turn.Request) {
 pub fn valid_turn_alert_view(engine: Engine, turn_request: turn.Request) {
   case engine.validate_turn_request(engine, turn_request) {
     True ->
-      alert.element([alert.variant(alert.Success)], [
+      alert.view(alert.Success, [], [
         html.text("Valid Turn"),
       ])
 
     False ->
-      alert.element([alert.variant(alert.Danger)], [
+      alert.view(alert.Danger, [], [
         html.text("Invalid Turn"),
       ])
   }

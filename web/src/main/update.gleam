@@ -10,6 +10,8 @@ import routes
 import routes/home
 import routes/learn
 import routes/learn_classic
+import routes/learn_doubles
+import routes/learn_standard
 import routes/lobby
 import routes/match
 import routes/play
@@ -26,6 +28,12 @@ pub fn update(model: Model, message: Message) {
 
     model.LearnClassic(route_model), message.LearnClassic(route_message) ->
       learn_classic.update(route_model, route_message)
+
+    model.LearnDoubles(route_model), message.LearnDoubles(route_message) ->
+      learn_doubles.update(route_model, route_message)
+
+    model.LearnStandard(route_model), message.LearnStandard(route_message) ->
+      learn_standard.update(route_model, route_message)
 
     model.Lobby(route_model), message.Lobby(route_message) ->
       lobby.update(route_model, route_message)
@@ -63,6 +71,10 @@ fn update_app(model: Model, app: App) {
     model.Learn(route) -> model.Learn(learn.update_app(route, app))
     model.LearnClassic(route) ->
       model.LearnClassic(learn_classic.update_app(route, app))
+    model.LearnDoubles(route) ->
+      model.LearnDoubles(learn_doubles.update_app(route, app))
+    model.LearnStandard(route) ->
+      model.LearnStandard(learn_standard.update_app(route, app))
     model.Lobby(route) -> model.Lobby(lobby.update_app(route, app))
     model.Match(route) -> model.Match(match.update_app(route, app))
     model.Play(route) -> model.Play(play.update_app(route, app))

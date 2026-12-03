@@ -1,67 +1,124 @@
-import components/button
+import components/block_link
+import components/header
 import lustre/attribute
+import lustre/element.{type Element}
 import lustre/element/html
+import phosphor
+import routes/learn/message.{type Message}
 import routes/learn/model.{type Model}
 
 pub fn view(_model: Model) {
   html.div(
     [
-      attribute.class("w-full h-full max-w-4xl m-auto p-4"),
-      attribute.class("flex flex-col gap-4"),
-      attribute.class("overflow-auto"),
+      attribute.class("w-full max-w-5xl mx-auto"),
+      attribute.class("flex flex-col gap-12"),
+      attribute.class("md:p-16 max-md:p-8"),
     ],
     [
-      html.a(
-        [
-          attribute.class("w-full p-4"),
-          attribute.class("flex justify-between items-center gap-2"),
-          attribute.class("border"),
-          attribute.href("/learn/classic"),
-        ],
-        [
-          html.div([], [
-            html.h5([], [html.text("Classic")]),
-            html.text("The recommended way to learn March."),
-          ]),
-          button.element([], [
-            html.text("Tutorial"),
-          ]),
-        ],
-      ),
-      html.a(
-        [
-          attribute.class("w-full p-4"),
-          attribute.class("flex justify-between items-center gap-2"),
-          attribute.class("border"),
-          attribute.href("/learn/standard"),
-        ],
-        [
-          html.div([], [
-            html.h5([], [html.text("Standard")]),
-            html.text("The competitive way to learn March."),
-          ]),
-          button.element([], [
-            html.text("Tutorial"),
-          ]),
-        ],
-      ),
-      html.a(
-        [
-          attribute.class("w-full p-4"),
-          attribute.class("flex justify-between items-center gap-2"),
-          attribute.class("border"),
-          attribute.href("/learn/doubles"),
-        ],
-        [
-          html.div([], [
-            html.h5([], [html.text("Doubles")]),
-            html.text("Team-based 2v2 play."),
-          ]),
-          button.element([], [
-            html.text("Tutorial"),
-          ]),
-        ],
-      ),
+      section_view("Game Modes", [
+        html.div(
+          [
+            attribute.class("flex gap-4"),
+            attribute.class("lg:flex-row max-lg:flex-col"),
+          ],
+          [
+            block_link.view(
+              "/learn/classic",
+              "Classic",
+              phosphor.arrows_out_cardinal_regular,
+              [attribute.class("flex-1")],
+              [
+                html.p([], [
+                  html.text("The original and purest way to play March."),
+                ]),
+                html.p([], [
+                  html.text("This is the recommended game mode to start with."),
+                ]),
+              ],
+            ),
+            block_link.view(
+              "/learn/standard",
+              "Standard",
+              phosphor.flag_regular,
+              [attribute.class("flex-1")],
+              [
+                html.text(
+                  "Additional movement options for the Jacks, Queens, and Kings.",
+                ),
+              ],
+            ),
+            block_link.view(
+              "/learn/doubles",
+              "Doubles",
+              phosphor.users_four_regular,
+              [attribute.class("flex-1")],
+              [
+                html.text("A team-based 2v2 mode, with bases on all 4 corners."),
+              ],
+            ),
+          ],
+        ),
+      ]),
+      section_view("Concepts", [
+        html.div([attribute.class("flex flex-col gap-4")], [
+          block_link.view(
+            "/learn/leading",
+            "Leading",
+            phosphor.arrow_fat_up_regular,
+            [attribute.class("flex-1")],
+            [html.text("TODO")],
+          ),
+          block_link.view(
+            "/learn/marching",
+            "Marching",
+            phosphor.arrow_fat_lines_up_regular,
+            [attribute.class("flex-1")],
+            [html.text("TODO")],
+          ),
+          block_link.view(
+            "/learn/deploying",
+            "Deploying",
+            phosphor.hand_deposit_regular,
+            [attribute.class("flex-1")],
+            [html.text("TODO")],
+          ),
+          block_link.view(
+            "/learn/capturing",
+            "Capturing",
+            phosphor.sword_regular,
+            [attribute.class("flex-1")],
+            [html.text("TODO")],
+          ),
+          block_link.view(
+            "/learn/traits",
+            "Traits",
+            phosphor.dna_regular,
+            [attribute.class("flex-1")],
+            [html.text("TODO")],
+          ),
+        ]),
+      ]),
+      section_view("Appendix", [
+        html.div([attribute.class("flex flex-col gap-4")], [
+          block_link.view(
+            "/learn/rulebook",
+            "Rulebook",
+            phosphor.book_bookmark_regular,
+            [attribute.class("flex-1")],
+            [html.text("The official rules for March.")],
+          ),
+        ]),
+      ]),
     ],
   )
+}
+
+pub fn section_view(title: String, children: List(Element(Message))) {
+  html.section([attribute.class("flex flex-col gap-8")], [
+    header.view([], html.h5([], [
+        html.text(title),
+      ])
+    ),
+    ..children
+  ])
 }

@@ -9,3 +9,7 @@ export function window_location_href() {
 export function window_location_host() {
   return window.location.host
 }
+
+export function window_location_pathname() {
+  return window.location.pathname
+}

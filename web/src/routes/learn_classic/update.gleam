@@ -1,3 +1,4 @@
+import blocks/tutorial
 import core/engine
 import core/engine/card.{type Card}
 import core/engine/turn
@@ -14,14 +15,15 @@ import yuzu
 pub fn update(model: Model, message: Message) {
   case message {
     message.Deploy(card) -> deploy(model, card)
+    message.OnTutorialMessage(tutorial_message) -> {
+      let #(tutorial_model, tutorial_effect) =
+        tutorial.update(model.tutorial_model, tutorial_message)
+      #(Model(..model, tutorial_model:), tutorial_effect)
+    }
     message.OnUpdateTurnRequest(turn_request) ->
       on_update_turn_request(model, turn_request)
     message.ResetTurnRequest -> reset_turn_request(model)
     message.ShuffleCards -> shuffle_cards(model)
-    message.ToggleTableOfContents -> #(
-      Model(..model, show_table_of_contents: !model.show_table_of_contents),
-      effect.none(),
-    )
   }
 }
 

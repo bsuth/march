@@ -57,7 +57,7 @@ fn player_user_view(
 ) {
   let assert Ok(player_user_id) = lobby.get_player_user_id(lobby, player_index)
 
-  field.element([field.label("Player " <> int.to_string(player_index + 1))], [
+  field.view(html.text("Player " <> int.to_string(player_index + 1)), [], [
     case model.app.user.id == lobby.owner_user_id {
       False ->
         html.text(case player_user_id {

@@ -1,4 +1,7 @@
-import lustre/attribute
+import components/block_link
+import components/header
+import components/text_link
+import lustre/attribute.{type Attribute}
 import lustre/element.{type Element}
 import lustre/element/html
 import main/message.{type Message}
@@ -18,18 +21,9 @@ pub fn view() {
             with coworkers after work. It was particular inspired after playing
             the wonderful ",
           ),
-          html.a(
-            [
-              attribute.class("inline-flex items-center gap-1"),
-              attribute.class("text-(--march-primary)"),
-              attribute.href("https://www.regicidegame.com/"),
-              attribute.target("_blank"),
-            ],
-            [
-              html.text("Regicide"),
-              phosphor.arrow_square_out_fill([]),
-            ],
-          ),
+          text_link.view("https://www.regicidegame.com/", [], [
+            html.text("Regicide"),
+          ]),
           html.text(
             " and having a coworker express their desire for more modern card
             games that utilize the standard deck of playing cards.",
@@ -39,44 +33,66 @@ pub fn view() {
       section_view("Attributions", [
         html.p([], [
           html.text(
-            "This website would not be possible without standing on the
-            shoulders of giants. If you have enjoyed March, please take the time
-            to check out the following amazing projects and consider supporting
-            them as well.",
+            "This website would not be possible without the following projects.
+            Supporting these projects indirectly contribute to supporting March
+            itself.",
           ),
         ]),
         html.div([attribute.class("w-full flex flex-col gap-4")], [
-          attribution_view(
-            "Gleam",
+          block_link.view(
             "https://gleam.run/",
-            html.img([attribute.class("size-8"), attribute.src("/gleam.svg")]),
-            "A wonderfully designed type-safe functional programming language
-            that can compile to either Erlang or JavaScript. The vast majority
-            of March is written in Gleam.",
+            "Gleam",
+            fn(attrs: List(Attribute(Message))) {
+              html.img([
+                attribute.class("size-6"),
+                attribute.src("/gleam.svg"),
+                ..attrs
+              ])
+            },
+            [],
+            [
+              html.text(
+                "A wonderfully designed type-safe functional programming
+                language that can compile to either Erlang or JavaScript. The
+                vast majority of March is written in Gleam.",
+              ),
+            ],
           ),
-          attribution_view(
-            "Lustre",
+          block_link.view(
             "https://lustre.hexdocs.pm/",
-            html.img([attribute.class("size-8"), attribute.src("/lustre.png")]),
-            "A simple and elegant frontend framework inspired by Elm and written
-            in Gleam. This page you are reading right now is written using
-            Lustre!",
+            "Lustre",
+            fn(attrs: List(Attribute(Message))) {
+              html.img([
+                attribute.class("size-6"),
+                attribute.src("/lustre.png"),
+                ..attrs
+              ])
+            },
+            [],
+            [
+              html.text(
+                "A simple and elegant frontend framework inspired by Elm and
+                written in Gleam. This page you are reading right now is written
+                using Lustre.",
+              ),
+            ],
           ),
-          attribution_view(
-            "Phosphor Icons",
+          block_link.view(
             "https://phosphoricons.com/",
-            phosphor.phosphor_logo_fill([attribute.class("size-8")]),
-            "A beautiful, open-source icon family distributed under the
-            permissive MIT license. This is the icon family March uses for all
-            of its icons.",
+            "Phosphor Icons",
+            phosphor.phosphor_logo_fill,
+            [],
+            [
+              html.text(
+                "A beautiful, open-source icon family distributed under the
+                permissive MIT license. This is the icon family March uses for
+                all of its icons.",
+              ),
+            ],
           ),
         ]),
         html.p([attribute.class("text-sm")], [
-          html.text(
-            "* None of the projects above require attribution, but since March
-            relies so heavily on them, I personally feel that it is the least I
-            can do.",
-          ),
+          html.text("* None of the projects above require attribution."),
         ]),
       ]),
     ],
@@ -84,37 +100,13 @@ pub fn view() {
 }
 
 fn section_view(title: String, children: List(Element(Message))) {
-  html.div([attribute.class("flex flex-col items-center gap-4")], [
-    html.h2([], [
-      html.text(title),
-    ]),
+  html.section([attribute.class("flex flex-col gap-4")], [
+    header.view(
+      [],
+      html.h5([], [
+        html.text(title),
+      ]),
+    ),
     ..children
   ])
-}
-
-fn attribution_view(
-  title: String,
-  href: String,
-  icon: Element(Message),
-  description: String,
-) {
-  html.a(
-    [
-      attribute.class("p-4 flex flex-col gap-2"),
-      attribute.class("rounded"),
-      attribute.class("bg-(--march-200)"),
-      attribute.class("hover:bg-(--march-300)"),
-      attribute.class("cursor-pointer"),
-      attribute.target("_blank"),
-      attribute.href(href),
-    ],
-    [
-      html.div([attribute.class("flex items-center gap-2")], [
-        icon,
-        html.h3([], [html.text(title)]),
-        phosphor.arrow_square_out_fill([attribute.class("size-6 ml-auto")]),
-      ]),
-      html.p([], [html.text(description)]),
-    ],
-  )
 }

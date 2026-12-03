@@ -172,7 +172,6 @@ pub fn engine(chapter: Chapter) {
   }
 
   list.fold(engine_turns, engine, fn(engine, engine_turn) {
-    echo engine_turn
     let assert Ok(player.Managed(_, _, hand: [deploy_card, ..], ..)) =
       util.get_list_index(engine.players, engine.active_player_index)
 

@@ -1,7 +1,9 @@
 import blocks/board
 import blocks/card
+import blocks/tutorial
 import components/admonition
 import components/button
+import components/text_link
 import core/engine/card_art
 import core/engine/face.{type Face}
 import core/engine/position_card.{PositionCard}
@@ -17,44 +19,24 @@ import phosphor
 import routes/learn_classic/chapter
 import routes/learn_classic/message.{type Message}
 import routes/learn_classic/model.{type Model}
-import views/tutorial
 
 pub fn view(model: Model) {
-  tutorial.root_view([
-    case model.show_table_of_contents, model.chapter {
-      True, _ ->
-        tutorial.table_of_contents_view(
-          chapter.title(model.chapter),
-          list.map(chapter.list, fn(chapter) {
-            #(chapter.title(chapter), chapter.url(chapter))
-          }),
-        )
-
-      _, chapter.Introduction -> chapter_introduction_view(model)
-      _, chapter.Deck -> chapter_deck_view(model)
-      _, chapter.Board -> chapter_board_view(model)
-      _, chapter.TurnOverview -> chapter_turn_overview_view(model)
-      _, chapter.Deploying -> chapter_deploying_view(model)
-      _, chapter.Leading -> chapter_leading_view(model)
-      _, chapter.Marching -> chapter_marching_view(model)
-      _, chapter.TurnRecap -> chapter_turn_recap_view(model)
-      _, chapter.Capturing -> chapter_capturing_view(model)
-      _, chapter.CapturingPractice -> chapter_capturing_practice_view(model)
-      _, chapter.Winning -> chapter_winning_view(model)
-      _, chapter.Yielding -> chapter_yielding_view(model)
-      _, chapter.Conclusion -> chapter_conclusion_view(model)
+  tutorial.view(model.tutorial_model, [], [
+    case model.chapter {
+      chapter.Introduction -> chapter_introduction_view(model)
+      chapter.Deck -> chapter_deck_view(model)
+      chapter.Board -> chapter_board_view(model)
+      chapter.TurnOverview -> chapter_turn_overview_view(model)
+      chapter.Deploying -> chapter_deploying_view(model)
+      chapter.Leading -> chapter_leading_view(model)
+      chapter.Marching -> chapter_marching_view(model)
+      chapter.TurnRecap -> chapter_turn_recap_view(model)
+      chapter.Capturing -> chapter_capturing_view(model)
+      chapter.CapturingPractice -> chapter_capturing_practice_view(model)
+      chapter.Winning -> chapter_winning_view(model)
+      chapter.Yielding -> chapter_yielding_view(model)
+      chapter.Conclusion -> chapter_conclusion_view(model)
     },
-    tutorial.footer_view(
-      case chapter.previous(model.chapter), model.show_table_of_contents {
-        Ok(chapter), False -> option.Some(chapter.url(chapter))
-        _, _ -> option.None
-      },
-      case chapter.next(model.chapter), model.show_table_of_contents {
-        Ok(next_chapter), False -> option.Some(chapter.url(next_chapter))
-        _, _ -> option.None
-      },
-      message.ToggleTableOfContents,
-    ),
   ])
 }
 
@@ -67,7 +49,26 @@ fn chapter_introduction_view(model: Model) {
         introduced here.",
       ),
     ]),
-    admonition.element([admonition.variant(admonition.Tip)], [
+    admonition.view(admonition.Info, [], [
+      html.p([], [
+        html.text(
+          "This tutorial assumes zero prior knowledge of March and thus
+          additionally introduces many of the core concepts used in other game
+          modes.",
+        ),
+      ]),
+      html.p([], [
+        html.text(
+          "Once the player has a better understanding of these core concepts,
+          as well as ",
+        ),
+        text_link.view("/learn/traits", [], [
+          html.text("Traits"),
+        ]),
+        html.text(", Classic Mode becomes trivial to explain."),
+      ]),
+    ]),
+    admonition.view(admonition.Tip, [], [
       html.text(
         "This game mode remains surprisingly close to the very
         first ruleset, back when March was being play tested for the first time
@@ -273,6 +274,19 @@ fn chapter_marching_view(model: Model) {
         model.turn_request_engine,
         model.turn_request,
       ),
+      admonition.view(admonition.Info, [], [
+        html.p([], [
+          html.text(
+            "This is actually a simplified explanation of how Marching works,
+            specifically for Classic Mode. For the more abstract and rigorous
+            explanation, you can view the dedicated ",
+          ),
+          text_link.view("/learn/marching", [], [
+            html.text("Marching"),
+          ]),
+          html.text(" section."),
+        ]),
+      ]),
     ],
     [
       tutorial.game_view(
@@ -356,7 +370,7 @@ fn chapter_capturing_view(model: Model) {
       html.text(
         "If the cards have suits of opposite color (i.e. red vs black suits),
         then your card's suit must be strong against the opponent's. Each
-        suit is strong against one suit and weak the other:",
+        suit is strong against one suit and weak against the other:",
       ),
     ]),
     suit_comparison_grid_view(),
@@ -393,14 +407,6 @@ fn chapter_capturing_practice_view(model: Model) {
       ]),
       suit_comparison_grid_view(),
       tutorial.capture_alert_view(model.engine, model.turn_request),
-      button.element(
-        [
-          attribute.class("w-fit"),
-          button.disabled(option.is_none(model.turn_request.lead)),
-          event.on_click(message.ResetTurnRequest),
-        ],
-        [html.text("Reset Position")],
-      ),
       button.element(
         [
           attribute.class("w-fit"),

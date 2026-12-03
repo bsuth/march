@@ -35,7 +35,7 @@ fn board_view(model: Model, lobby: Lobby) {
   let width = lobby.engine_settings.board.width
   let height = lobby.engine_settings.board.height
 
-  field.element([field.label("Board")], [
+  field.view(html.text("Board"), [], [
     case model.app.user.id == lobby.owner_user_id {
       False ->
         html.div([attribute.class("flex items-center gap-2")], [
@@ -85,7 +85,7 @@ fn board_view(model: Model, lobby: Lobby) {
 fn doubles_view(model: Model, lobby: Lobby) {
   use <- yuzu.true(lobby.engine_settings.board.height > 1, element.none())
 
-  field.element([field.label("Doubles")], [
+  field.view(html.text("Doubles"), [], [
     case
       model.app.user.id == lobby.owner_user_id,
       lobby.engine_settings.doubles
@@ -110,7 +110,7 @@ fn doubles_view(model: Model, lobby: Lobby) {
 }
 
 fn hand_size_view(model: Model, lobby: Lobby) {
-  field.element([field.label("Hand Size")], [
+  field.view(html.text("Hand Size"), [], [
     case model.app.user.id == lobby.owner_user_id {
       False -> html.text(int.to_string(lobby.engine_settings.hand_size))
 
