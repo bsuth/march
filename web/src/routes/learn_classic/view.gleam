@@ -50,23 +50,11 @@ fn chapter_introduction_view(model: Model) {
       ),
     ]),
     admonition.view(admonition.Info, [], [
-      html.p([], [
-        html.text(
-          "This tutorial assumes zero prior knowledge of March and thus
+      html.text(
+        "This tutorial assumes zero prior knowledge of March and thus
           additionally introduces many of the core concepts used in other game
           modes.",
-        ),
-      ]),
-      html.p([], [
-        html.text(
-          "Once the player has a better understanding of these core concepts,
-          as well as ",
-        ),
-        text_link.view("/learn/traits", [], [
-          html.text("Traits"),
-        ]),
-        html.text(", Classic Mode becomes trivial to explain."),
-      ]),
+      ),
     ]),
     admonition.view(admonition.Tip, [], [
       html.text(

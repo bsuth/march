@@ -1,3 +1,4 @@
+import blocks/game_board
 import blocks/tutorial
 import components/admonition
 import components/button
@@ -13,6 +14,9 @@ pub fn view(model: Model) {
   tutorial.view(model.tutorial_model, [], [
     case model.chapter {
       chapter.Introduction -> chapter_introduction_view(model)
+      chapter.KingMarch -> chapter_king_march_view(model)
+      chapter.QueenJump -> chapter_queen_jump_view(model)
+      chapter.JackDiagonal -> chapter_jack_diagonal_view(model)
       chapter.Conclusion -> chapter_conclusion_view(model)
     },
   ])
@@ -21,55 +25,182 @@ pub fn view(model: Model) {
 fn chapter_introduction_view(model: Model) {
   section_view(model, [
     html.p([], [
-      html.text("This is the tutorial for Standard Mode."),
+      html.text(
+        "This is the tutorial for Standard Mode, which builds on top of
+        Classic Mode by adding movement options to the Jacks, Queens, and Kings.",
+      ),
     ]),
     html.p([], [
       html.text(
-        "Standard Mode builds on top of Classic Mode by adding movements to the
-        Jacks, Queens, and Kings. As such, it is highly recommended to learn
-        Classic Mode first.",
+        "To address the balance of card values in Classic Mode (i.e. the Jacks
+        being objectively worse than Queens, which are in turn worse than Kings,
+        etc.), the Jack is supplemented with the most powerful movement upgrade,
+        followed by the Queen and finally the King. The Ace, being the most
+        powerful card, gets no additional movement options.",
+      ),
+    ]),
+    html.p([], [
+      html.text(
+        "To save the best for last, we'll go over the changes in reverse order:
+        starting with the King and ending with the Jack.",
       ),
     ]),
     admonition.view(admonition.Warning, [], [
       html.p([], [
         html.text(
-          "This tutorial assumes the player understands how marching works (note
-          that the marching rules in the Classic Mode tutorial are simplified and
-          may not suffice). You can click ",
+          "This tutorial assumes the player is already familiar with Classic
+          Mode. You can click ",
         ),
-        text_link.view("/learn/marching", [], [
+        text_link.view("/learn/classic", [], [
           html.text("here"),
         ]),
-        html.text(" to learn more about marching."),
+        html.text(" to learn more about Classic Mode."),
       ]),
     ]),
   ])
+}
+
+fn chapter_king_march_view(model: Model) {
+  split_section_view(
+    model,
+    [
+      html.p([], [
+        html.text(
+          "In Standard Mode, the King gains the ability to march in any
+          direction.",
+        ),
+      ]),
+      html.p([], [
+        html.text(
+          "Recall that in Classic Mode, only cards that are below or to the
+          right of a moving card can march. In Standard Mode, Kings can march
+          even when they are above or to the left of the moving card. This is
+          referred to as a \"backwards march\".",
+        ),
+      ]),
+      admonition.view(admonition.Info, [], [
+        html.p([], [
+          html.text(
+            "Some of you may have realized that this should allow for infinite
+            marching by moving 3 of the Kings around in a circle.",
+          ),
+        ]),
+        html.p([], [
+          html.text("In the "),
+          text_link.view("/learn/rulebook", [], [html.text("Official Rulebook")]),
+          html.text(
+            ", a card may only be moved once in a given turn, which serves as a
+            countermeasure to prevent such infinite marching.",
+          ),
+        ]),
+      ]),
+    ],
+    [
+      html.div([attribute.class("aspect-5/7")], [
+        game_board.element([
+          game_board.engine(model.turn_request_engine),
+          game_board.turn_request(model.turn_request),
+          game_board.on_update_turn_request(message.OnUpdateTurnRequest),
+        ]),
+      ]),
+    ],
+  )
+}
+
+fn chapter_queen_jump_view(model: Model) {
+  split_section_view(
+    model,
+    [
+      html.p([], [
+        html.text(
+          "The Queen gains the ability to jump two squares in any of the
+          cardinal direction (i.e. up, down, left, or right), jumping over any
+          cards that lie in between. However, the Queen is NOT allowed to
+          capture cards when jumping.",
+        ),
+      ]),
+      html.p([], [
+        html.text(
+          "The Queen can also use this movement to jump two squares
+          when marching. This follows the usual rules, in that the Queen must
+          lie either below or to the right of the moving card (but may be two
+          squares below or two squares to the right).",
+        ),
+      ]),
+    ],
+    [
+      html.div([attribute.class("aspect-5/7")], [
+        game_board.element([
+          game_board.engine(model.turn_request_engine),
+          game_board.turn_request(model.turn_request),
+          game_board.on_update_turn_request(message.OnUpdateTurnRequest),
+        ]),
+      ]),
+    ],
+  )
+}
+
+fn chapter_jack_diagonal_view(model: Model) {
+  split_section_view(
+    model,
+    [
+      html.p([], [
+        html.text(
+          "The Jack, being the weakest valued card, gets the most powerful
+          upgrade: The ability to move (and capture) diagonally.",
+        ),
+      ]),
+      html.p([], [
+        html.text(
+          "This diagonal movement applies to both leading and marching. However,
+          the Jack may only march diagonally when it is both below AND to the
+          right of the moving card.",
+        ),
+      ]),
+    ],
+    [
+      html.div([attribute.class("aspect-5/7")], [
+        game_board.element([
+          game_board.engine(model.turn_request_engine),
+          game_board.turn_request(model.turn_request),
+          game_board.on_update_turn_request(message.OnUpdateTurnRequest),
+        ]),
+      ]),
+    ],
+  )
 }
 
 fn chapter_conclusion_view(model: Model) {
   section_view(model, [
     html.p([], [
       html.text(
-        "That's everything you need to know to start playing Classic Mode!",
+        "That's everything you need to know to start playing Standard Mode!",
       ),
     ]),
     html.p([], [
       html.text(
-        "You can click on the button below to go to the Play page, where you
-        can enter matchmaking against other players or create a private lobby.",
+        "After becoming familiar with Standard Mode, the player should be
+        familiar enough to read through the concepts sections on the ",
       ),
-    ]),
-    html.a([attribute.href("/play")], [
-      button.element([], [html.text("Play")]),
+      text_link.view("/learn", [], [html.text("Learn")]),
+      html.text(" page (if they have not done so already)."),
     ]),
     html.p([], [
+      html.text("Learning "),
+      text_link.view("/learn/marching", [], [
+        html.text(" how marching officially works "),
+      ]),
       html.text(
-        "Alternatively, you can navigate back to the Learn page to learn about
-        the other game modes or look more deeply into the official rules.",
+        " (which is defined more abstractly to apply to all game modes uniformly) and ",
       ),
-    ]),
-    html.a([attribute.href("/learn")], [
-      button.element([], [html.text("Learn")]),
+      text_link.view("/learn/traits", [], [
+        html.text("traits"),
+      ]),
+      html.text(
+        " will give the player a much deeper understanding of the game. In
+        particular, it allows the rules of all game modes to be trivially
+        defined via traits and will open up the world of custom game modes.",
+      ),
     ]),
   ])
 }

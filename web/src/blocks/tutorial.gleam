@@ -62,7 +62,7 @@ pub fn view(
 ) {
   html.div(
     [
-      attribute.class("grow w-full max-w-4xl mx-auto p-16"),
+      attribute.class("grow w-full max-w-5xl mx-auto p-16"),
       attribute.class("flex flex-col gap-8"),
       ..attrs
     ],
