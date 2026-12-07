@@ -3,7 +3,6 @@ import core/engine.{type Engine}
 import core/engine/turn
 import main/app.{type App}
 import routes/learn_doubles/chapter
-import routes/learn_doubles/message.{type Message}
 
 pub type Model {
   Model(
@@ -12,6 +11,6 @@ pub type Model {
     engine: Engine,
     turn_request: turn.Request,
     turn_request_engine: Engine,
-    tutorial_model: tutorial.Model(Message),
+    tutorial_model: tutorial.Model,
   )
 }

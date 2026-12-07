@@ -1,5 +1,6 @@
-import core/engine/turn
+import blocks/game_table
 
 pub type Message {
-  CommitTurn(turn.Request)
+  EndGameTableTurn
+  OnGameTableMessage(game_table.Message(Message))
 }

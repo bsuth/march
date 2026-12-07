@@ -2,14 +2,12 @@ import blocks/tutorial
 import core/engine
 import core/engine/settings as engine_settings
 import core/engine/turn
-import gleam/list
 import gleam/option
 import gleam/result
 import lustre/effect
 import main/app.{type App}
 import modem
 import routes/learn_doubles/chapter
-import routes/learn_doubles/message
 import routes/learn_doubles/model.{type Model, Model}
 
 pub fn init(app: App, chapter_string: String) {
@@ -30,13 +28,7 @@ pub fn init(app: App, chapter_string: String) {
       engine:,
       turn_request: turn.Request(option.None, [], option.None),
       turn_request_engine: engine,
-      tutorial_model: tutorial.Model(
-        chapters: list.map(chapter.list, fn(chapter) {
-          #(chapter.title(chapter), chapter.url(chapter))
-        }),
-        on_message: message.OnTutorialMessage,
-        show_table_of_contents: False,
-      ),
+      tutorial_model: tutorial.Model(show_table_of_contents: False),
     ),
     case result.is_error(parsed_chapter) {
       True ->

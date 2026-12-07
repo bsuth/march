@@ -23,6 +23,9 @@ fn turn_ended(model: Model, payload: Dynamic) {
     effect.none(),
   ))
 
+  use engine <- yuzu.some(model.engine, #(model, effect.none()))
+  let engine = engine.commit_turn(engine, payload.turn)
+
   use match <- yuzu.some(model.match, #(model, effect.none()))
   use <- yuzu.true(match.id == payload.match_id, #(model, effect.none()))
 
@@ -32,5 +35,8 @@ fn turn_ended(model: Model, payload: Dynamic) {
     |> fn(turns) { engine.Kernel(..match.engine_kernel, turns:) }
     |> fn(engine_kernel) { Match(..match, engine_kernel:) }
 
-  #(Model(..model, match: option.Some(match)), effect.none())
+  #(
+    Model(..model, engine: option.Some(engine), match: option.Some(match)),
+    effect.none(),
+  )
 }

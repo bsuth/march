@@ -8,15 +8,18 @@ import routes/learn_doubles/model.{type Model, Model}
 
 pub fn update(model: Model, message: Message) {
   case message {
-    message.OnTutorialMessage(tutorial_message) -> {
-      let #(tutorial_model, tutorial_effect) =
-        tutorial.update(model.tutorial_model, tutorial_message)
-      #(Model(..model, tutorial_model:), tutorial_effect)
-    }
+    message.OnTutorialMessage(message) -> on_tutorial_message(model, message)
     message.OnUpdateTurnRequest(turn_request) ->
       on_update_turn_request(model, turn_request)
     message.ResetTurnRequest -> reset_turn_request(model)
   }
+}
+
+fn on_tutorial_message(model: Model, message: tutorial.Message) {
+  let #(tutorial_model, tutorial_effect) =
+    tutorial.update(model.tutorial_model, message)
+
+  #(Model(..model, tutorial_model:), tutorial_effect)
 }
 
 fn on_update_turn_request(model: Model, turn_request: turn.Request) {

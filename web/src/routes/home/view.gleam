@@ -1,6 +1,8 @@
 import blocks/board
 import components/button
 import components/header
+import gleam/dict
+import gleam/option
 import lustre/attribute.{type Attribute}
 import lustre/element.{type Element}
 import lustre/element/html
@@ -35,7 +37,7 @@ fn hero_view(model: Model) {
           html.text("A deceptively simple card game for strategists."),
         ]),
         html.a([attribute.href("/play")], [
-          button.element([], [
+          button.view([], [
             html.text("Play"),
           ]),
         ]),
@@ -47,10 +49,17 @@ fn hero_view(model: Model) {
           attribute.class("max-md:w-64 max-md:h-64"),
         ],
         [
-          board.element([
-            board.position(model.hero_engine.position),
-            board.settings(model.hero_engine.kernel.settings),
-          ]),
+          board.view(
+            board.Props(
+              cell_attributes: dict.new(),
+              flipped: False,
+              on_cell_click: option.None,
+              on_focus_out: option.None,
+              position: model.hero_engine.position,
+              settings: model.hero_engine.kernel.settings,
+            ),
+            [],
+          ),
         ],
       ),
     ],
@@ -83,7 +92,7 @@ fn how_to_play_view() {
       ],
     ),
     html.a([attribute.href("/learn")], [
-      button.element([attribute.class("m-auto")], [
+      button.view([attribute.class("m-auto")], [
         html.text("Learn the Rules"),
       ]),
     ]),

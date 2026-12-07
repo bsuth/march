@@ -1,3 +1,4 @@
+import components/copy_button
 import core/lobby
 import core/ws_api/ws_lobby
 import gleam/json
@@ -10,7 +11,13 @@ import rsvp
 
 pub fn init(app: App, lobby_id: String) {
   #(
-    Model(app:, lobby: option.None, lobby_id:, lobby_loading: True),
+    Model(
+      app:,
+      lobby: option.None,
+      lobby_id:,
+      lobby_loading: True,
+      url_copy_button_model: copy_button.Model(copied: False),
+    ),
     lobby.decoder()
       |> rsvp.expect_json(message.ApiLobbyGetResponse)
       |> rsvp.get("/api/lobby/" <> lobby_id, _),

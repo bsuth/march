@@ -1,5 +1,6 @@
 import blocks/tutorial
 import components/button
+import gleam/list
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
@@ -8,12 +9,22 @@ import routes/learn_doubles/message.{type Message}
 import routes/learn_doubles/model.{type Model}
 
 pub fn view(model: Model) {
-  tutorial.view(model.tutorial_model, [], [
-    case model.chapter {
-      chapter.Introduction -> chapter_introduction_view(model)
-      chapter.Conclusion -> chapter_conclusion_view(model)
-    },
-  ])
+  tutorial.view(
+    model.tutorial_model,
+    tutorial.Props(
+      chapters: list.map(chapter.list, fn(chapter) {
+        #(chapter.title(chapter), chapter.url(chapter))
+      }),
+      on_internal: message.OnTutorialMessage,
+    ),
+    [],
+    [
+      case model.chapter {
+        chapter.Introduction -> chapter_introduction_view(model)
+        chapter.Conclusion -> chapter_conclusion_view(model)
+      },
+    ],
+  )
 }
 
 fn chapter_introduction_view(model: Model) {
@@ -38,7 +49,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/play")], [
-      button.element([], [html.text("Play")]),
+      button.view([], [html.text("Play")]),
     ]),
     html.p([], [
       html.text(
@@ -47,7 +58,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/learn")], [
-      button.element([], [html.text("Learn")]),
+      button.view([], [html.text("Learn")]),
     ]),
   ])
 }
@@ -55,16 +66,16 @@ fn chapter_conclusion_view(model: Model) {
 fn section_view(model: Model, children: List(Element(Message))) {
   tutorial.section_view(chapter.title(model.chapter), "Doubles", children)
 }
-
-fn split_section_view(
-  model: Model,
-  left: List(Element(Message)),
-  right: List(Element(Message)),
-) {
-  tutorial.split_section_view(
-    chapter.title(model.chapter),
-    "Doubles",
-    left,
-    right,
-  )
-}
+//
+// fn split_section_view(
+//   model: Model,
+//   left: List(Element(Message)),
+//   right: List(Element(Message)),
+// ) {
+//   tutorial.split_section_view(
+//     chapter.title(model.chapter),
+//     "Doubles",
+//     left,
+//     right,
+//   )
+// }

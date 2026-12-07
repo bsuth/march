@@ -5,6 +5,7 @@ import components/button
 import components/header
 import core/engine.{type Engine}
 import core/engine/card.{type Card}
+import core/engine/card_art
 import core/engine/turn
 import core/util
 import gleam/bool
@@ -26,12 +27,8 @@ import yuzu
 // Init
 // -----------------------------------------------------------------------------
 
-pub type Model(message) {
-  Model(
-    chapters: List(#(String, String)),
-    on_message: fn(Message) -> message,
-    show_table_of_contents: Bool,
-  )
+pub type Model {
+  Model(show_table_of_contents: Bool)
 }
 
 // -----------------------------------------------------------------------------
@@ -42,10 +39,10 @@ pub type Message {
   ToggleTableOfContents
 }
 
-pub fn update(model: Model(message), message: Message) {
+pub fn update(model: Model, message: Message) {
   case message {
     ToggleTableOfContents -> #(
-      Model(..model, show_table_of_contents: !model.show_table_of_contents),
+      Model(show_table_of_contents: !model.show_table_of_contents),
       effect.none(),
     )
   }
@@ -55,40 +52,46 @@ pub fn update(model: Model(message), message: Message) {
 // View
 // -----------------------------------------------------------------------------
 
+pub type Props(message) {
+  Props(chapters: List(#(String, String)), on_internal: fn(Message) -> message)
+}
+
 pub fn view(
-  model: Model(message),
+  model: Model,
+  props: Props(message),
   attrs: List(Attribute(message)),
   children: List(Element(message)),
 ) {
   html.div(
     [
-      attribute.class("grow w-full max-w-5xl mx-auto p-16"),
+      attribute.class("grow w-full max-w-5xl mx-auto"),
       attribute.class("flex flex-col gap-8"),
+      attribute.class("md:p-16 max-md:p-8"),
       ..attrs
     ],
     list.flatten([
       case model.show_table_of_contents {
-        True -> [table_of_contents_view(model)]
+        True -> [table_of_contents_view(props)]
         False -> children
       },
-      [footer_view(model)],
+      [footer_view(props)],
     ]),
   )
 }
 
-fn table_of_contents_view(model: Model(message)) {
+fn table_of_contents_view(props: Props(message)) {
   let current_pathname = js.window_location_pathname()
 
   html.div(
     [
-      attribute.class("w-full max-w-xl m-auto p-16"),
+      attribute.class("w-full max-w-xl m-auto"),
       attribute.class("flex flex-col justify-center gap-4"),
     ],
     [
       header.view([], html.h6([], [html.text("Table of Contents")])),
       html.ol(
         [],
-        list.map(model.chapters, fn(chapter) {
+        list.map(props.chapters, fn(chapter) {
           html.li([], [
             html.a(
               [
@@ -109,11 +112,11 @@ fn table_of_contents_view(model: Model(message)) {
   )
 }
 
-fn footer_view(model: Model(message)) {
+fn footer_view(props: Props(message)) {
   let current_pathname = js.window_location_pathname()
 
   let previous_chapter_pathname =
-    model.chapters
+    props.chapters
     |> list.window_by_2()
     |> list.find_map(fn(window) {
       case window.1.1 == current_pathname {
@@ -123,7 +126,7 @@ fn footer_view(model: Model(message)) {
     })
 
   let next_chapter_pathname =
-    model.chapters
+    props.chapters
     |> list.window_by_2()
     |> list.find_map(fn(window) {
       case window.0.1 == current_pathname {
@@ -139,16 +142,18 @@ fn footer_view(model: Model(message)) {
         _ -> [attribute.class("invisible")]
       },
       [
-        button.element([button.class("w-32")], [
-          phosphor.arrow_left_regular([]),
-          html.text("Previous"),
+        button.view([attribute.class("sm:w-32 max-sm:w-fit")], [
+          phosphor.arrow_left_regular([attribute.class("h-lh")]),
+          html.span([attribute.class("max-sm:hidden")], [
+            html.text("Previous"),
+          ]),
         ]),
       ],
     ),
-    button.element(
+    button.view(
       [
         attribute.title("Table of Contents"),
-        event.on_click(model.on_message(ToggleTableOfContents)),
+        event.on_click(props.on_internal(ToggleTableOfContents)),
       ],
       [phosphor.list_bullets_regular([attribute.class("min-h-lh")])],
     ),
@@ -158,9 +163,11 @@ fn footer_view(model: Model(message)) {
         _ -> [attribute.class("invisible")]
       },
       [
-        button.element([button.class("w-32")], [
-          html.text("Next"),
-          phosphor.arrow_right_regular([]),
+        button.view([attribute.class("sm:w-32 max-sm:w-fit")], [
+          html.span([attribute.class("max-sm:hidden")], [
+            html.text("Next"),
+          ]),
+          phosphor.arrow_right_regular([attribute.class("h-lh")]),
         ]),
       ],
     ),
@@ -207,38 +214,51 @@ pub fn split_section_view(
   )
 }
 
-pub fn game_view(
-  turn_request_engine: Engine,
-  turn_request: turn.Request,
-  on_update_turn_request: fn(turn.Request) -> message,
+pub fn board_view(
+  model: game_board.Model(message),
+  props: game_board.Props(message),
+) {
+  html.div([attribute.class("aspect-5/7 max-w-[90vw] max-h-[90vh] m-auto")], [
+    game_board.view(model, props, []),
+  ])
+}
+
+pub fn board_hand_view(
+  game_board_model: game_board.Model(message),
+  game_board_props: game_board.Props(message),
   on_deploy: fn(Card) -> message,
 ) {
   let assert Ok(active_player) =
     util.get_list_index(
-      turn_request_engine.players,
-      turn_request_engine.active_player_index,
+      game_board_props.engine.players,
+      game_board_props.engine.active_player_index,
     )
 
-  html.div([attribute.class("flex flex-col gap-4")], [
-    html.div([attribute.class("aspect-5/7")], [
-      game_board.element([
-        game_board.engine(turn_request_engine),
-        game_board.turn_request(turn_request),
-        game_board.on_update_turn_request(on_update_turn_request),
+  html.div(
+    [
+      attribute.class("aspect-5/7 max-w-[90vw] max-h-[90vh] m-auto"),
+      attribute.class("flex flex-col items-center gap-4"),
+    ],
+    [
+      html.div([attribute.class("grow w-full")], [
+        game_board.view(game_board_model, game_board_props, []),
       ]),
-    ]),
-    player_hand.element([
-      player_hand.highlight(
-        turn_request_engine.position
-        |> dict.get(0)
-        |> result.unwrap(option.None)
-        |> option.is_none()
-        |> bool.or(option.is_some(turn_request.deploy)),
+      player_hand.view(
+        player_hand.Props(
+          card_art: card_art.DefaultBlack,
+          highlight: game_board_props.engine.position
+            |> dict.get(0)
+            |> result.unwrap(option.None)
+            |> option.is_none()
+            |> bool.or(option.is_some(game_board_props.turn_request.deploy)),
+          on_card_click: option.Some(on_deploy),
+          player: active_player,
+          vertical: False,
+        ),
+        [],
       ),
-      player_hand.player(active_player),
-      player_hand.on_card_click(on_deploy),
-    ]),
-  ])
+    ],
+  )
 }
 
 pub fn lead_alert_view(engine: Engine, turn_request: turn.Request) {

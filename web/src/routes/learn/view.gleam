@@ -15,7 +15,7 @@ pub fn view(_model: Model) {
       attribute.class("md:p-16 max-md:p-8"),
     ],
     [
-      section_view("Game Modes", [
+      section_view("Learn", [
         html.div(
           [
             attribute.class("flex gap-4"),
@@ -23,9 +23,11 @@ pub fn view(_model: Model) {
           ],
           [
             block_link.view(
-              "/learn/classic",
-              "Classic",
-              phosphor.arrows_out_cardinal_regular,
+              block_link.Props(
+                title: "Classic",
+                href: "/learn/classic",
+                icon: phosphor.arrows_out_cardinal_regular,
+              ),
               [attribute.class("flex-1")],
               [
                 html.p([], [
@@ -37,9 +39,11 @@ pub fn view(_model: Model) {
               ],
             ),
             block_link.view(
-              "/learn/standard",
-              "Standard",
-              phosphor.flag_regular,
+              block_link.Props(
+                title: "Standard",
+                href: "/learn/standard",
+                icon: phosphor.flag_regular,
+              ),
               [attribute.class("flex-1")],
               [
                 html.text(
@@ -48,13 +52,13 @@ pub fn view(_model: Model) {
               ],
             ),
             block_link.view(
-              "/learn/doubles",
-              "Doubles",
-              phosphor.users_four_regular,
+              block_link.Props(
+                title: "Doubles",
+                href: "/learn/doubles",
+                icon: phosphor.users_four_regular,
+              ),
               [attribute.class("flex-1")],
-              [
-                html.text("A team-based 2v2 mode, with bases on all 4 corners."),
-              ],
+              [html.text("A team-based 2v2 mode, with bases on all 4 corners.")],
             ),
           ],
         ),
@@ -62,37 +66,47 @@ pub fn view(_model: Model) {
       section_view("Concepts", [
         html.div([attribute.class("flex flex-col gap-4")], [
           block_link.view(
-            "/learn/leading",
-            "Leading",
-            phosphor.arrow_fat_up_regular,
+            block_link.Props(
+              title: "Leading",
+              href: "/learn/leading",
+              icon: phosphor.arrow_fat_up_regular,
+            ),
             [attribute.class("flex-1")],
             [html.text("TODO")],
           ),
           block_link.view(
-            "/learn/marching",
-            "Marching",
-            phosphor.arrow_fat_lines_up_regular,
+            block_link.Props(
+              title: "Marching",
+              href: "/learn/marching",
+              icon: phosphor.arrow_fat_lines_up_regular,
+            ),
             [attribute.class("flex-1")],
             [html.text("TODO")],
           ),
           block_link.view(
-            "/learn/deploying",
-            "Deploying",
-            phosphor.hand_deposit_regular,
+            block_link.Props(
+              title: "Deploying",
+              href: "/learn/deploying",
+              icon: phosphor.hand_deposit_regular,
+            ),
             [attribute.class("flex-1")],
             [html.text("TODO")],
           ),
           block_link.view(
-            "/learn/capturing",
-            "Capturing",
-            phosphor.sword_regular,
+            block_link.Props(
+              title: "Capturing",
+              href: "/learn/capturing",
+              icon: phosphor.sword_regular,
+            ),
             [attribute.class("flex-1")],
             [html.text("TODO")],
           ),
           block_link.view(
-            "/learn/traits",
-            "Traits",
-            phosphor.dna_regular,
+            block_link.Props(
+              title: "Traits",
+              href: "/learn/traits",
+              icon: phosphor.dna_regular,
+            ),
             [attribute.class("flex-1")],
             [html.text("TODO")],
           ),
@@ -101,9 +115,11 @@ pub fn view(_model: Model) {
       section_view("Appendix", [
         html.div([attribute.class("flex flex-col gap-4")], [
           block_link.view(
-            "/learn/rulebook",
-            "Rulebook",
-            phosphor.book_bookmark_regular,
+            block_link.Props(
+              title: "Rulebook",
+              href: "/learn/rulebook",
+              icon: phosphor.book_bookmark_regular,
+            ),
             [attribute.class("flex-1")],
             [html.text("The official rules for March.")],
           ),
@@ -115,9 +131,11 @@ pub fn view(_model: Model) {
 
 pub fn section_view(title: String, children: List(Element(Message))) {
   html.section([attribute.class("flex flex-col gap-8")], [
-    header.view([], html.h5([], [
+    header.view(
+      [],
+      html.h5([], [
         html.text(title),
-      ])
+      ]),
     ),
     ..children
   ])

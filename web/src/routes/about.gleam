@@ -40,15 +40,17 @@ pub fn view() {
         ]),
         html.div([attribute.class("w-full flex flex-col gap-4")], [
           block_link.view(
-            "https://gleam.run/",
-            "Gleam",
-            fn(attrs: List(Attribute(Message))) {
-              html.img([
-                attribute.class("size-6"),
-                attribute.src("/gleam.svg"),
-                ..attrs
-              ])
-            },
+            block_link.Props(
+              title: "Gleam",
+              href: "https://gleam.run/",
+              icon: fn(attrs: List(Attribute(Message))) {
+                html.img([
+                  attribute.class("size-6"),
+                  attribute.src("/gleam.svg"),
+                  ..attrs
+                ])
+              },
+            ),
             [],
             [
               html.text(
@@ -59,15 +61,17 @@ pub fn view() {
             ],
           ),
           block_link.view(
-            "https://lustre.hexdocs.pm/",
-            "Lustre",
-            fn(attrs: List(Attribute(Message))) {
-              html.img([
-                attribute.class("size-6"),
-                attribute.src("/lustre.png"),
-                ..attrs
-              ])
-            },
+            block_link.Props(
+              title: "Lustre",
+              href: "https://lustre.hexdocs.pm/",
+              icon: fn(attrs: List(Attribute(Message))) {
+                html.img([
+                  attribute.class("size-6"),
+                  attribute.src("/lustre.png"),
+                  ..attrs
+                ])
+              },
+            ),
             [],
             [
               html.text(
@@ -78,9 +82,11 @@ pub fn view() {
             ],
           ),
           block_link.view(
-            "https://phosphoricons.com/",
-            "Phosphor Icons",
-            phosphor.phosphor_logo_fill,
+            block_link.Props(
+              title: "Phosphor Icons",
+              href: "https://phosphoricons.com/",
+              icon: phosphor.phosphor_logo_fill,
+            ),
             [],
             [
               html.text(

@@ -1,3 +1,4 @@
+import components/copy_button
 import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/settings.{Settings as EngineSettings}
@@ -16,6 +17,9 @@ pub fn update(model: Model, message: Message) {
   case message {
     message.ApiLobbyGetResponse(response) ->
       api_lobby_get_response(model, response)
+    message.OnDoublesUpdate(doubles) -> on_doubles_update(model, doubles)
+    message.OnUrlCopyButtonMessage(message) ->
+      on_url_copy_button_message(model, message)
     message.UserChangedBoard(board) -> user_changed_board(model, board)
     message.UserChangedDoubles(doubles) -> user_changed_doubles(model, doubles)
     message.UserChangedHandSize(hand_size) ->
@@ -45,6 +49,29 @@ fn api_lobby_get_response(
     Model(..model, lobby: option.Some(lobby), lobby_loading: False),
     effect.none(),
   )
+}
+
+fn on_doubles_update(model: Model, doubles: Bool) {
+  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
+
+  ws_lobby.UpdateDoublesPayload(model.lobby_id, doubles)
+  |> ws_lobby.update_doubles_json()
+  |> json.to_string()
+  |> websocket.send(model.app.ws, _)
+
+  let lobby = lobby.set_doubles(lobby, doubles)
+
+  #(Model(..model, lobby: option.Some(lobby)), effect.none())
+}
+
+fn on_url_copy_button_message(
+  model: Model,
+  message: copy_button.Message(Message),
+) {
+  let #(url_copy_button_model, url_copy_button_effect) =
+    copy_button.update(model.url_copy_button_model, message)
+
+  #(Model(..model, url_copy_button_model:), url_copy_button_effect)
 }
 
 fn user_changed_board(model: Model, board: Board) {

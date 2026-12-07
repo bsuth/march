@@ -1,13 +1,15 @@
-import blocks/game as game_ui
+import blocks/game_table
 import core/match.{type Match}
 import gleam/list
 import gleam/option
 import gleam/result
 import lustre/attribute
+import lustre/element
 import lustre/element/html
 import phosphor
 import routes/match/message
 import routes/match/model.{type Model}
+import yuzu
 
 pub fn view(model: Model) {
   html.div(
@@ -16,7 +18,7 @@ pub fn view(model: Model) {
       attribute.class("flex flex-col items-center justify-center gap-4"),
     ],
     case model.loading_match, model.match {
-      False, option.Some(match) -> [match_view(model, match)]
+      False, option.Some(match) -> [match_game_table_view(model, match)]
 
       False, option.None -> [
         phosphor.empty_regular([attribute.class("size-12")]),
@@ -32,7 +34,10 @@ pub fn view(model: Model) {
   )
 }
 
-fn match_view(model: Model, match: Match) {
+pub fn match_game_table_view(model: Model, match: Match) {
+  use engine <- yuzu.some(model.engine, element.none())
+  use game_table_model <- yuzu.some(model.game_table_model, element.none())
+
   let user_player_index =
     match.player_user_ids
     |> list.index_map(fn(player_user_id, index) { #(player_user_id, index) })
@@ -43,13 +48,19 @@ fn match_view(model: Model, match: Match) {
       }
     })
 
-  game_ui.element([
-    attribute.class("size-full"),
-    game_ui.engine_kernel(match.engine_kernel),
-    game_ui.flipped(case match.engine_kernel.settings.doubles {
-      True -> result.unwrap(user_player_index, 0) > 1
-      False -> user_player_index == Ok(1)
-    }),
-    game_ui.on_turn_end(message.UserEndedTurn),
-  ])
+  let flipped = case match.engine_kernel.settings.doubles {
+    True -> result.unwrap(user_player_index, 0) > 1
+    False -> user_player_index == Ok(1)
+  }
+
+  game_table.view(
+    game_table_model,
+    game_table.Props(
+      engine:,
+      flipped:,
+      on_internal: message.OnGameTableMessage,
+      on_turn_end: option.Some(message.EndGameTableTurn),
+    ),
+    [attribute.class("size-full")],
+  )
 }

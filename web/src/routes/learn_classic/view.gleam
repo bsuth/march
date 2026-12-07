@@ -1,5 +1,6 @@
 import blocks/board
 import blocks/card
+import blocks/game_board
 import blocks/tutorial
 import components/admonition
 import components/button
@@ -7,6 +8,7 @@ import components/text_link
 import core/engine/card_art
 import core/engine/face.{type Face}
 import core/engine/position_card.{PositionCard}
+import core/engine/settings
 import core/engine/suit.{type Suit}
 import gleam/dict
 import gleam/list
@@ -21,23 +23,33 @@ import routes/learn_classic/message.{type Message}
 import routes/learn_classic/model.{type Model}
 
 pub fn view(model: Model) {
-  tutorial.view(model.tutorial_model, [], [
-    case model.chapter {
-      chapter.Introduction -> chapter_introduction_view(model)
-      chapter.Deck -> chapter_deck_view(model)
-      chapter.Board -> chapter_board_view(model)
-      chapter.TurnOverview -> chapter_turn_overview_view(model)
-      chapter.Deploying -> chapter_deploying_view(model)
-      chapter.Leading -> chapter_leading_view(model)
-      chapter.Marching -> chapter_marching_view(model)
-      chapter.TurnRecap -> chapter_turn_recap_view(model)
-      chapter.Capturing -> chapter_capturing_view(model)
-      chapter.CapturingPractice -> chapter_capturing_practice_view(model)
-      chapter.Winning -> chapter_winning_view(model)
-      chapter.Yielding -> chapter_yielding_view(model)
-      chapter.Conclusion -> chapter_conclusion_view(model)
-    },
-  ])
+  tutorial.view(
+    model.tutorial_model,
+    tutorial.Props(
+      chapters: list.map(chapter.list, fn(chapter) {
+        #(chapter.title(chapter), chapter.url(chapter))
+      }),
+      on_internal: message.OnTutorialMessage,
+    ),
+    [],
+    [
+      case model.chapter {
+        chapter.Introduction -> chapter_introduction_view(model)
+        chapter.Deck -> chapter_deck_view(model)
+        chapter.Board -> chapter_board_view(model)
+        chapter.TurnOverview -> chapter_turn_overview_view(model)
+        chapter.Deploying -> chapter_deploying_view(model)
+        chapter.Leading -> chapter_leading_view(model)
+        chapter.Marching -> chapter_marching_view(model)
+        chapter.TurnRecap -> chapter_turn_recap_view(model)
+        chapter.Capturing -> chapter_capturing_view(model)
+        chapter.CapturingPractice -> chapter_capturing_practice_view(model)
+        chapter.Winning -> chapter_winning_view(model)
+        chapter.Yielding -> chapter_yielding_view(model)
+        chapter.Conclusion -> chapter_conclusion_view(model)
+      },
+    ],
+  )
 }
 
 fn chapter_introduction_view(model: Model) {
@@ -126,7 +138,17 @@ fn chapter_board_view(model: Model) {
     ],
     [
       html.div([attribute.class("aspect-5/7")], [
-        board.element([]),
+        board.view(
+          board.Props(
+            cell_attributes: dict.new(),
+            flipped: False,
+            on_cell_click: option.None,
+            on_focus_out: option.None,
+            position: dict.new(),
+            settings: settings.classic(),
+          ),
+          [],
+        ),
       ]),
     ],
   )
@@ -183,10 +205,16 @@ fn chapter_deploying_view(model: Model) {
       ),
     ],
     [
-      tutorial.game_view(
-        model.turn_request_engine,
-        model.turn_request,
-        message.OnUpdateTurnRequest,
+      tutorial.board_hand_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
         message.Deploy,
       ),
     ],
@@ -223,10 +251,16 @@ fn chapter_leading_view(model: Model) {
       ),
     ],
     [
-      tutorial.game_view(
-        model.turn_request_engine,
-        model.turn_request,
-        message.OnUpdateTurnRequest,
+      tutorial.board_hand_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
         message.Deploy,
       ),
     ],
@@ -256,12 +290,6 @@ fn chapter_marching_view(model: Model) {
           move it, since the destination is already pre-determined.",
         ),
       ]),
-      tutorial.lead_alert_view(model.engine, model.turn_request),
-      tutorial.march_alert_view(model.turn_request),
-      tutorial.deployment_alert_view(
-        model.turn_request_engine,
-        model.turn_request,
-      ),
       admonition.view(admonition.Info, [], [
         html.p([], [
           html.text(
@@ -277,10 +305,22 @@ fn chapter_marching_view(model: Model) {
       ]),
     ],
     [
-      tutorial.game_view(
+      tutorial.lead_alert_view(model.engine, model.turn_request),
+      tutorial.march_alert_view(model.turn_request),
+      tutorial.deployment_alert_view(
         model.turn_request_engine,
         model.turn_request,
-        message.OnUpdateTurnRequest,
+      ),
+      tutorial.board_hand_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
         message.Deploy,
       ),
     ],
@@ -308,20 +348,26 @@ fn chapter_turn_recap_view(model: Model) {
         model.turn_request,
       ),
       tutorial.valid_turn_alert_view(model.engine, model.turn_request),
-      button.element(
+      button.view(
         [
           attribute.class("w-fit"),
-          button.disabled(option.is_none(model.turn_request.lead)),
+          attribute.disabled(option.is_none(model.turn_request.lead)),
           event.on_click(message.ResetTurnRequest),
         ],
         [html.text("Reset Position")],
       ),
     ],
     [
-      tutorial.game_view(
-        model.turn_request_engine,
-        model.turn_request,
-        message.OnUpdateTurnRequest,
+      tutorial.board_hand_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
         message.Deploy,
       ),
     ],
@@ -395,7 +441,7 @@ fn chapter_capturing_practice_view(model: Model) {
       ]),
       suit_comparison_grid_view(),
       tutorial.capture_alert_view(model.engine, model.turn_request),
-      button.element(
+      button.view(
         [
           attribute.class("w-fit"),
           event.on_click(message.ShuffleCards),
@@ -404,10 +450,16 @@ fn chapter_capturing_practice_view(model: Model) {
       ),
     ],
     [
-      tutorial.game_view(
-        model.turn_request_engine,
-        model.turn_request,
-        message.OnUpdateTurnRequest,
+      tutorial.board_hand_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
         message.Deploy,
       ),
     ],
@@ -430,29 +482,36 @@ fn chapter_winning_view(model: Model) {
     ],
     [
       html.div([attribute.class("aspect-5/7")], [
-        board.element([
-          [
-            PositionCard(0, face.Ace, suit.Spades),
-            PositionCard(0, face.Queen, suit.Hearts),
-            PositionCard(0, face.King, suit.Clubs),
-            PositionCard(1, face.King, suit.Clubs),
-            PositionCard(0, face.Jack, suit.Diamonds),
-            PositionCard(1, face.Queen, suit.Spades),
-            PositionCard(1, face.Jack, suit.Hearts),
-            PositionCard(1, face.Jack, suit.Diamonds),
-            PositionCard(0, face.Ace, suit.Clubs),
-            PositionCard(0, face.Jack, suit.Spades),
-            PositionCard(1, face.Jack, suit.Clubs),
-            PositionCard(1, face.Ace, suit.Spades),
-            PositionCard(1, face.Ace, suit.Diamonds),
-            PositionCard(0, face.Jack, suit.Hearts),
-            PositionCard(0, face.King, suit.Diamonds),
-            PositionCard(0, face.Queen, suit.Spades),
-          ]
-          |> list.index_map(fn(card, index) { #(index, option.Some(card)) })
-          |> dict.from_list()
-          |> board.position(),
-        ]),
+        board.view(
+          board.Props(
+            cell_attributes: dict.new(),
+            flipped: False,
+            on_cell_click: option.None,
+            on_focus_out: option.None,
+            position: [
+              PositionCard(0, face.Ace, suit.Spades),
+              PositionCard(0, face.Queen, suit.Hearts),
+              PositionCard(0, face.King, suit.Clubs),
+              PositionCard(1, face.King, suit.Clubs),
+              PositionCard(0, face.Jack, suit.Diamonds),
+              PositionCard(1, face.Queen, suit.Spades),
+              PositionCard(1, face.Jack, suit.Hearts),
+              PositionCard(1, face.Jack, suit.Diamonds),
+              PositionCard(0, face.Ace, suit.Clubs),
+              PositionCard(0, face.Jack, suit.Spades),
+              PositionCard(1, face.Jack, suit.Clubs),
+              PositionCard(1, face.Ace, suit.Spades),
+              PositionCard(1, face.Ace, suit.Diamonds),
+              PositionCard(0, face.Jack, suit.Hearts),
+              PositionCard(0, face.King, suit.Diamonds),
+              PositionCard(0, face.Queen, suit.Spades),
+            ]
+              |> list.index_map(fn(card, index) { #(index, option.Some(card)) })
+              |> dict.from_list(),
+            settings: settings.classic(),
+          ),
+          [],
+        ),
       ]),
     ],
   )
@@ -479,29 +538,36 @@ fn chapter_yielding_view(model: Model) {
     ],
     [
       html.div([attribute.class("aspect-5/7")], [
-        board.element([
-          [
-            PositionCard(0, face.King, suit.Clubs),
-            PositionCard(0, face.Jack, suit.Hearts),
-            PositionCard(0, face.Queen, suit.Clubs),
-            PositionCard(1, face.Jack, suit.Diamonds),
-            PositionCard(0, face.Ace, suit.Diamonds),
-            PositionCard(0, face.King, suit.Spades),
-            PositionCard(1, face.Ace, suit.Spades),
-            PositionCard(1, face.Jack, suit.Clubs),
-            PositionCard(1, face.Queen, suit.Spades),
-            PositionCard(1, face.Queen, suit.Hearts),
-            PositionCard(1, face.King, suit.Clubs),
-            PositionCard(1, face.Ace, suit.Hearts),
-            PositionCard(1, face.Jack, suit.Hearts),
-            PositionCard(1, face.King, suit.Spades),
-            PositionCard(1, face.Ace, suit.Diamonds),
-            PositionCard(1, face.Jack, suit.Spades),
-          ]
-          |> list.index_map(fn(card, index) { #(index, option.Some(card)) })
-          |> dict.from_list()
-          |> board.position(),
-        ]),
+        board.view(
+          board.Props(
+            cell_attributes: dict.new(),
+            flipped: False,
+            on_cell_click: option.None,
+            on_focus_out: option.None,
+            position: [
+              PositionCard(0, face.King, suit.Clubs),
+              PositionCard(0, face.Jack, suit.Hearts),
+              PositionCard(0, face.Queen, suit.Clubs),
+              PositionCard(1, face.Jack, suit.Diamonds),
+              PositionCard(0, face.Ace, suit.Diamonds),
+              PositionCard(0, face.King, suit.Spades),
+              PositionCard(1, face.Ace, suit.Spades),
+              PositionCard(1, face.Jack, suit.Clubs),
+              PositionCard(1, face.Queen, suit.Spades),
+              PositionCard(1, face.Queen, suit.Hearts),
+              PositionCard(1, face.King, suit.Clubs),
+              PositionCard(1, face.Ace, suit.Hearts),
+              PositionCard(1, face.Jack, suit.Hearts),
+              PositionCard(1, face.King, suit.Spades),
+              PositionCard(1, face.Ace, suit.Diamonds),
+              PositionCard(1, face.Jack, suit.Spades),
+            ]
+              |> list.index_map(fn(card, index) { #(index, option.Some(card)) })
+              |> dict.from_list(),
+            settings: settings.classic(),
+          ),
+          [],
+        ),
       ]),
     ],
   )
@@ -521,7 +587,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/play")], [
-      button.element([], [html.text("Play")]),
+      button.view([], [html.text("Play")]),
     ]),
     html.p([], [
       html.text(
@@ -530,7 +596,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/learn")], [
-      button.element([], [html.text("Learn")]),
+      button.view([], [html.text("Learn")]),
     ]),
   ])
 }
@@ -557,17 +623,21 @@ fn capture_examples_view(examples: List(#(Face, Suit, Face, Suit))) {
     [attribute.class("flex flex-wrap justify-center gap-16")],
     list.map(examples, fn(example) {
       html.div([attribute.class("flex items-center gap-2")], [
-        card.element([
-          attribute.class("w-20"),
-          card.variant(card.Front(face: example.0, suit: example.1)),
-          card.card_art(card_art.DefaultBlack),
-        ]),
+        card.view(
+          card.Props(
+            variant: card.Front(face: example.0, suit: example.1),
+            card_art: card_art.DefaultBlack,
+          ),
+          [attribute.class("w-20")],
+        ),
         phosphor.arrow_right_regular([attribute.class("size-6")]),
-        card.element([
-          attribute.class("w-20"),
-          card.variant(card.Front(face: example.2, suit: example.3)),
-          card.card_art(card_art.DefaultWhite),
-        ]),
+        card.view(
+          card.Props(
+            variant: card.Front(face: example.2, suit: example.3),
+            card_art: card_art.DefaultWhite,
+          ),
+          [attribute.class("w-20")],
+        ),
       ])
     }),
   )

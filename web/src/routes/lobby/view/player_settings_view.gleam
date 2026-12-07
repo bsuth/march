@@ -1,13 +1,15 @@
-import blocks/board as board_ui
+import blocks/board
 import components/field
 import components/single_select
 import core/lobby.{type Lobby}
+import gleam/dict
 import gleam/int
 import gleam/list
 import gleam/option
 import lustre/attribute
 import lustre/element
 import lustre/element/html
+import lustre/event
 import routes/lobby/message
 import routes/lobby/model.{type Model}
 
@@ -35,10 +37,17 @@ pub fn player_settings_view(model: Model, lobby: Lobby) {
         False -> element.none()
       },
     ]),
-    board_ui.element([
-      attribute.class("w-full h-full"),
-      board_ui.settings(lobby.engine_settings),
-    ]),
+    board.view(
+      board.Props(
+        cell_attributes: dict.new(),
+        flipped: False,
+        on_cell_click: option.None,
+        on_focus_out: option.None,
+        position: dict.new(),
+        settings: lobby.engine_settings,
+      ),
+      [attribute.class("w-full h-full")],
+    ),
     html.div([attribute.class("flex flex-row-reverse justify-between gap-4")], [
       closure_player_user_view(0),
       case lobby.engine_settings.doubles {
@@ -67,17 +76,21 @@ fn player_user_view(
         })
 
       True ->
-        single_select.element([
-          attribute.class("w-48"),
-          single_select.value(option.unwrap(player_user_id, "")),
-          single_select.options(player_options),
-          single_select.on_change(fn(new_value) {
-            message.UserChangedPlayerUserId(player_index, case new_value {
-              "" -> option.None
-              _ -> option.Some(new_value)
-            })
+        single_select.view(
+          [
+            attribute.class("w-48"),
+            attribute.value(option.unwrap(player_user_id, "")),
+            event.on_change(fn(new_value) {
+              message.UserChangedPlayerUserId(player_index, case new_value {
+                "" -> option.None
+                _ -> option.Some(new_value)
+              })
+            }),
+          ],
+          list.map(player_options, fn(player_option) {
+            html.option([attribute.value(player_option.0)], player_option.1)
           }),
-        ])
+        )
     },
   ])
 }

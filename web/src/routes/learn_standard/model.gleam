@@ -1,3 +1,4 @@
+import blocks/game_board
 import blocks/tutorial
 import core/engine.{type Engine}
 import core/engine/turn
@@ -10,8 +11,9 @@ pub type Model {
     app: App,
     chapter: chapter.Chapter,
     engine: Engine,
+    game_board_model: game_board.Model(Message),
     turn_request: turn.Request,
     turn_request_engine: Engine,
-    tutorial_model: tutorial.Model(Message),
+    tutorial_model: tutorial.Model,
   )
 }

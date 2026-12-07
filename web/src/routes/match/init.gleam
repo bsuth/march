@@ -10,7 +10,14 @@ import rsvp
 
 pub fn init(app: App, match_id: String) {
   #(
-    Model(app:, loading_match: True, match: option.None, match_id:),
+    Model(
+      app:,
+      engine: option.None,
+      game_table_model: option.None,
+      loading_match: True,
+      match: option.None,
+      match_id:,
+    ),
     match.decoder()
       |> rsvp.expect_json(message.ApiMatchGetResponse)
       |> rsvp.get("/api/match/" <> match_id, _),

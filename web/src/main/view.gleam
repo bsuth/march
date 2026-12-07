@@ -20,11 +20,12 @@ pub fn view(model: Model) {
       [
         html.ul([attribute.class("flex")], [
           navbar_item_view("Home", "/"),
+          navbar_item_view("Play", "/play"),
           navbar_item_view("Learn", "/learn"),
-          navbar_item_view("Playground", "/playground"),
           navbar_item_view("About", "/about"),
+          navbar_item_view("Playground [TMP]", "/playground"),
         ]),
-        icon_button.element([event.on_click(message.ToggleTheme)], [
+        icon_button.view([event.on_click(message.ToggleTheme)], [
           case app.theme {
             theme.Light -> phosphor.sun_fill([attribute.class("size-6")])
             theme.Dark -> phosphor.moon_fill([attribute.class("size-6")])
@@ -41,7 +42,7 @@ fn navbar_item_view(label: String, href: String) {
     html.a(
       [
         attribute.class("p-4 block"),
-        attribute.class("hover:text-blue-600"),
+        attribute.class("hover:text-(--march-primary)"),
         attribute.href(href),
       ],
       [html.text(label)],

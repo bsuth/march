@@ -1,9 +1,9 @@
 import blocks/game_board
 import blocks/tutorial
 import components/admonition
-import components/button
 import components/text_link
-import lustre/attribute
+import gleam/list
+import gleam/option
 import lustre/element.{type Element}
 import lustre/element/html
 import routes/learn_standard/chapter
@@ -11,15 +11,25 @@ import routes/learn_standard/message.{type Message}
 import routes/learn_standard/model.{type Model}
 
 pub fn view(model: Model) {
-  tutorial.view(model.tutorial_model, [], [
-    case model.chapter {
-      chapter.Introduction -> chapter_introduction_view(model)
-      chapter.KingMarch -> chapter_king_march_view(model)
-      chapter.QueenJump -> chapter_queen_jump_view(model)
-      chapter.JackDiagonal -> chapter_jack_diagonal_view(model)
-      chapter.Conclusion -> chapter_conclusion_view(model)
-    },
-  ])
+  tutorial.view(
+    model.tutorial_model,
+    tutorial.Props(
+      chapters: list.map(chapter.list, fn(chapter) {
+        #(chapter.title(chapter), chapter.url(chapter))
+      }),
+      on_internal: message.OnTutorialMessage,
+    ),
+    [],
+    [
+      case model.chapter {
+        chapter.Introduction -> chapter_introduction_view(model)
+        chapter.KingMarch -> chapter_king_march_view(model)
+        chapter.QueenJump -> chapter_queen_jump_view(model)
+        chapter.JackDiagonal -> chapter_jack_diagonal_view(model)
+        chapter.Conclusion -> chapter_conclusion_view(model)
+      },
+    ],
+  )
 }
 
 fn chapter_introduction_view(model: Model) {
@@ -96,13 +106,17 @@ fn chapter_king_march_view(model: Model) {
       ]),
     ],
     [
-      html.div([attribute.class("aspect-5/7")], [
-        game_board.element([
-          game_board.engine(model.turn_request_engine),
-          game_board.turn_request(model.turn_request),
-          game_board.on_update_turn_request(message.OnUpdateTurnRequest),
-        ]),
-      ]),
+      tutorial.board_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
+      ),
     ],
   )
 }
@@ -129,13 +143,17 @@ fn chapter_queen_jump_view(model: Model) {
       ]),
     ],
     [
-      html.div([attribute.class("aspect-5/7")], [
-        game_board.element([
-          game_board.engine(model.turn_request_engine),
-          game_board.turn_request(model.turn_request),
-          game_board.on_update_turn_request(message.OnUpdateTurnRequest),
-        ]),
-      ]),
+      tutorial.board_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
+      ),
     ],
   )
 }
@@ -159,13 +177,17 @@ fn chapter_jack_diagonal_view(model: Model) {
       ]),
     ],
     [
-      html.div([attribute.class("aspect-5/7")], [
-        game_board.element([
-          game_board.engine(model.turn_request_engine),
-          game_board.turn_request(model.turn_request),
-          game_board.on_update_turn_request(message.OnUpdateTurnRequest),
-        ]),
-      ]),
+      tutorial.board_view(
+        model.game_board_model,
+        game_board.Props(
+          engine: model.turn_request_engine,
+          flipped: False,
+          highlights: True,
+          turn_request: model.turn_request,
+          on_internal: message.OnGameBoardMessage,
+          on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
+        ),
+      ),
     ],
   )
 }

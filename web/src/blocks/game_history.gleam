@@ -2,130 +2,47 @@ import core/engine/face.{type Face}
 import core/engine/settings.{type Settings}
 import core/engine/suit.{type Suit}
 import core/engine/turn.{type Turn}
-import gleam/dynamic/decode
 import gleam/int
-import gleam/json
 import gleam/list
 import gleam/option
 import gleam/string
-import lustre
 import lustre/attribute.{type Attribute}
-import lustre/component
-import lustre/effect
 import lustre/element
 import lustre/element/html
 import lustre/event
 import phosphor
 import yuzu
 
-// -----------------------------------------------------------------------------
-// Props / Events
-// -----------------------------------------------------------------------------
-
-pub fn class(class: String) {
-  attribute.property("class", json.string(class))
-}
-
-pub fn settings(settings: Settings) {
-  attribute.property("settings", settings.json(settings))
-}
-
-pub fn turns(turns: List(Turn)) {
-  attribute.property("turns", json.array(turns, turn.json))
-}
-
-pub fn on_turn_click(handler: fn(Int) -> message) -> Attribute(message) {
-  event.on(
-    "turn_click",
-    ["detail"] |> decode.at(decode.int) |> decode.map(handler),
+pub type Props(message) {
+  Props(
+    on_turn_click: fn(Int) -> message,
+    settings: Settings,
+    turns: List(Turn),
   )
 }
 
-// -----------------------------------------------------------------------------
-// Component
-// -----------------------------------------------------------------------------
-
-const element_name = "blocks-game-history"
-
-pub fn element(attrs: List(Attribute(msg))) {
-  element.element(element_name, attrs, [])
-}
-
-pub fn register() {
-  lustre.component(init, update, view, [
-    component.on_property_change("class", {
-      decode.string |> decode.map(PropsChangedClass)
-    }),
-    component.on_property_change("settings", {
-      settings.decoder() |> decode.map(PropsChangedSettings)
-    }),
-    component.on_property_change("turns", {
-      decode.list(turn.decoder()) |> decode.map(PropsChangedTurns)
-    }),
-  ])
-  |> lustre.register(element_name)
-}
-
-// -----------------------------------------------------------------------------
-// Init
-// -----------------------------------------------------------------------------
-
-type Model {
-  Model(class: String, settings: Settings, turns: List(Turn))
-}
-
-fn init(_) {
-  #(Model(class: "", settings: settings.standard(), turns: []), effect.none())
-}
-
-// -----------------------------------------------------------------------------
-// Update
-// -----------------------------------------------------------------------------
-
-type Message {
-  PropsChangedClass(String)
-  PropsChangedSettings(Settings)
-  PropsChangedTurns(List(Turn))
-  OnTurnClick(Int)
-}
-
-fn update(model: Model, msg: Message) {
-  case msg {
-    PropsChangedClass(class) -> #(Model(..model, class:), effect.none())
-    PropsChangedSettings(settings) -> #(
-      Model(..model, settings:),
-      effect.none(),
-    )
-    PropsChangedTurns(turns) -> #(Model(..model, turns:), effect.none())
-
-    OnTurnClick(turn_index) -> #(
-      model,
-      event.emit("turn_click", json.int(turn_index)),
-    )
-  }
-}
-
-// -----------------------------------------------------------------------------
-// View
-// -----------------------------------------------------------------------------
-
-fn view(model: Model) {
-  let num_players = case model.settings.doubles {
+pub fn view(props: Props(message), attrs: List(Attribute(message))) {
+  let num_players = case props.settings.doubles {
     True -> 4
     False -> 2
   }
 
   html.ul(
-    [attribute.class(model.class)],
-    model.turns
+    attrs,
+    props.turns
       |> list.reverse()
       |> list.index_map(fn(turn, turn_index) {
-        turn_view(turn, turn_index, num_players)
+        turn_view(props, turn, turn_index, num_players)
       }),
   )
 }
 
-fn turn_view(turn: Turn, turn_index: Int, num_players: Int) {
+fn turn_view(
+  props: Props(message),
+  turn: Turn,
+  turn_index: Int,
+  num_players: Int,
+) {
   let player_turn_index = turn_index / num_players
   let player_index = turn_index % num_players
 
@@ -134,7 +51,7 @@ fn turn_view(turn: Turn, turn_index: Int, num_players: Int) {
       attribute.class("p-2"),
       attribute.class("flex items-center gap-2"),
       attribute.class("cursor-pointer hover:bg-(--march-200)"),
-      event.on_click(OnTurnClick(turn_index)),
+      event.on_click(props.on_turn_click(turn_index)),
     ],
     [
       [int.to_string(player_turn_index + 1), int.to_string(player_index + 1)]

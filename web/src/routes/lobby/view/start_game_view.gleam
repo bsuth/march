@@ -13,10 +13,10 @@ import yuzu
 pub fn start_game_view(model: Model, lobby: Lobby) {
   use <- yuzu.true(model.app.user.id == lobby.owner_user_id, element.none())
 
-  button.element(
+  button.view(
     [
       attribute.class("m-auto"),
-      button.disabled(list.any(lobby.player_user_ids, option.is_none)),
+      attribute.disabled(list.any(lobby.player_user_ids, option.is_none)),
       event.on_click(message.UserStartedGame),
     ],
     [
