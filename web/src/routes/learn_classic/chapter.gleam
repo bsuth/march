@@ -136,6 +136,8 @@ pub fn engine(chapter: Chapter) {
       #(option.None, []),
       #(option.Some(#(0, 4)), []),
       #(option.Some(#(15, 11)), []),
+      #(option.Some(#(0, 1)), []),
+      #(option.Some(#(15, 14)), []),
     ]
 
     TurnRecap -> [

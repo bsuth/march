@@ -26,7 +26,14 @@ pub fn init(_) {
       fn() { message.WebsocketError },
     )
 
-  let app = App(theme: theme.init(), user: User("", "", True), ws:)
+  let app =
+    App(
+      show_mobile_menu: False,
+      theme: theme.init(),
+      user: User("", "", True),
+      ws:,
+    )
+
   let #(model, routes_effect) = routes.init(Model(app), uri)
 
   #(

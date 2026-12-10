@@ -8,19 +8,21 @@ import gleam/option.{type Option}
 import lustre/attribute.{type Attribute}
 import lustre/element/html
 import lustre/event
+import yuzu
 
 pub type Props(message) {
   Props(
     card_art: CardArt,
-    highlight: Bool,
+    deployed: Option(Card),
     on_card_click: Option(fn(Card) -> message),
     player: Player,
+    show_deck: Bool,
     vertical: Bool,
   )
 }
 
 pub fn view(props: Props(message), attrs: List(Attribute(message))) {
-  let children = case props.player {
+  let card_views = case props.player {
     player.Managed(_, _, hand, ..) | player.Controlled(_, _, hand, ..) ->
       list.map(hand, fn(card) {
         blocks_card.view(
@@ -29,8 +31,11 @@ pub fn view(props: Props(message), attrs: List(Attribute(message))) {
             card_art: props.card_art,
           ),
           [
-            attribute.class("h-full"),
-            case props.highlight {
+            case option.Some(card) == props.deployed {
+              True -> attribute.class("invisible")
+              False -> attribute.none()
+            },
+            case option.is_some(props.on_card_click) {
               True -> attribute.class("card_highlight_green")
               False -> attribute.none()
             },
@@ -51,15 +56,45 @@ pub fn view(props: Props(message), attrs: List(Attribute(message))) {
               variant: blocks_card.Back,
               card_art: props.card_art,
             ),
-            [attribute.class("h-full")],
+            [],
           ),
         )
       })
   }
 
+  let children = {
+    use <- yuzu.true(props.show_deck, card_views)
+
+    let deck_count = case props.player {
+      player.Managed(_, deck, ..) -> list.length(deck)
+      player.Controlled(_, deck, ..) -> deck
+      player.Observed(_, deck, ..) -> deck
+    }
+
+    let deck_view =
+      html.div([attribute.class("relative")], [
+        blocks_card.view(
+          blocks_card.Props(variant: blocks_card.Back, card_art: props.card_art),
+          [attribute.class("w-full h-full")],
+        ),
+        html.div(
+          [
+            attribute.class("bg-(--march-50)/70"),
+            attribute.class("border-4 border-(--march-950)/70"),
+            attribute.class("absolute inset-0"),
+            attribute.class("flex justify-center items-center"),
+            attribute.class("text-4xl font-bold"),
+          ],
+          [html.text(int.to_string(deck_count))],
+        ),
+      ])
+
+    list.append(card_views, [deck_view])
+  }
+
   html.div(
     [
-      attribute.class("h-28 flex gap-4"),
+      attribute.class("flex justify-center gap-4"),
       case props.vertical {
         True -> attribute.class("flex-col")
         False -> attribute.none()

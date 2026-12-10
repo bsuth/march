@@ -50,6 +50,7 @@ pub fn update(model: Model, message: Message) {
     _, message.ApiInitGetResponse(result) ->
       api_init_get_response(model, result)
     _, message.RouterChangedUri(uri) -> routes.init(model, uri)
+    _, message.ToggleMobileMenu -> toggle_mobile_menu(model)
     _, message.ToggleTheme -> toggle_theme(model)
     _, message.WebsocketClose -> websocket_close(model)
     _, message.WebsocketError -> websocket_error(model)
@@ -97,6 +98,15 @@ fn api_init_get_response(
     // TODO: handle error
     Error(_) -> #(model, effect.none())
   }
+}
+
+fn toggle_mobile_menu(model: Model) {
+  let app = model.get_app(model)
+
+  #(
+    update_app(model, App(..app, show_mobile_menu: !app.show_mobile_menu)),
+    effect.none(),
+  )
 }
 
 fn toggle_theme(model: Model) {

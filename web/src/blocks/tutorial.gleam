@@ -64,9 +64,9 @@ pub fn view(
 ) {
   html.div(
     [
-      attribute.class("grow w-full max-w-5xl mx-auto"),
+      attribute.class("grow w-full max-w-5xl mx-auto p-16"),
       attribute.class("flex flex-col gap-8"),
-      attribute.class("md:p-16 max-md:p-8"),
+      attribute.class("max-md:p-8 max-sm:p-4"),
       ..attrs
     ],
     list.flatten([
@@ -205,7 +205,8 @@ pub fn split_section_view(
   html.div(
     [
       attribute.class("grow flex gap-8"),
-      attribute.class("lg:flex-row max-lg:flex-col"),
+      attribute.class("max-lg:gap-4"),
+      attribute.class("max-lg:flex-col"),
     ],
     [
       section_view(title, subtitle, left),
@@ -218,25 +219,40 @@ pub fn board_view(
   model: game_board.Model(message),
   props: game_board.Props(message),
 ) {
-  html.div([attribute.class("aspect-5/7 max-w-[90vw] max-h-[90vh] m-auto")], [
-    game_board.view(model, props, []),
-  ])
+  html.div(
+    [
+      attribute.class("aspect-5/7 max-w-lg max-h-[60vh] m-auto"),
+      attribute.class("sticky top-4"),
+    ],
+    [
+      game_board.view(model, props, []),
+    ],
+  )
 }
 
 pub fn board_hand_view(
   game_board_model: game_board.Model(message),
   game_board_props: game_board.Props(message),
+  player_hand_engine: Engine,
   on_deploy: fn(Card) -> message,
 ) {
   let assert Ok(active_player) =
     util.get_list_index(
-      game_board_props.engine.players,
-      game_board_props.engine.active_player_index,
+      player_hand_engine.players,
+      player_hand_engine.active_player_index,
     )
+
+  let can_deploy =
+    game_board_props.engine.position
+    |> dict.get(0)
+    |> result.unwrap(option.None)
+    |> option.is_none()
+    |> bool.or(option.is_some(game_board_props.turn_request.deploy))
 
   html.div(
     [
-      attribute.class("aspect-5/7 max-w-[90vw] max-h-[90vh] m-auto"),
+      attribute.class("aspect-5/7 max-w-lg max-h-[90vh] m-auto"),
+      attribute.class("sticky top-4"),
       attribute.class("flex flex-col items-center gap-4"),
     ],
     [
@@ -246,16 +262,16 @@ pub fn board_hand_view(
       player_hand.view(
         player_hand.Props(
           card_art: card_art.DefaultBlack,
-          highlight: game_board_props.engine.position
-            |> dict.get(0)
-            |> result.unwrap(option.None)
-            |> option.is_none()
-            |> bool.or(option.is_some(game_board_props.turn_request.deploy)),
-          on_card_click: option.Some(on_deploy),
+          deployed: game_board_props.turn_request.deploy,
+          on_card_click: case can_deploy {
+            True -> option.Some(on_deploy)
+            False -> option.None
+          },
           player: active_player,
+          show_deck: False,
           vertical: False,
         ),
-        [],
+        [attribute.class("w-full max-h-28")],
       ),
     ],
   )

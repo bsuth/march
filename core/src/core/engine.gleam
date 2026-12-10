@@ -330,11 +330,18 @@ pub fn apply_turn(engine: Engine, turn: Turn) {
     option.None -> engine.position
   }
 
-  let #(active_player, position) = {
-    use deploy_card <- yuzu.some(turn.deploy, #(active_player, position))
+  let #(active_player, deploy_card_index, position) = {
+    use deploy_card <- yuzu.some(turn.deploy, #(active_player, 0, position))
 
     #(
       player.deploy(active_player, deploy_card),
+      case active_player {
+        player.Managed(_, _, hand, ..) | player.Controlled(_, _, hand, ..) ->
+          hand
+          |> util.find_list_index(deploy_card)
+          |> result.unwrap(0)
+        player.Observed(..) -> 0
+      },
       position.insert_one(position, #(
         settings.get_base_index(engine.kernel.settings, active_player.index),
         option.Some(PositionCard(
@@ -348,7 +355,7 @@ pub fn apply_turn(engine: Engine, turn: Turn) {
 
   let active_player = case turn {
     turn.Controlled(_, _, _, _, option.Some(draw_card)) ->
-      player.draw(active_player, draw_card)
+      player.draw(active_player, draw_card, deploy_card_index)
 
     turn.Observed(_, _, _, _, True) -> {
       let assert player.Observed(color, deck, hand, discard) = active_player

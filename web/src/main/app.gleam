@@ -3,5 +3,5 @@ import lib/theme.{type Theme}
 import lib/websocket.{type Websocket}
 
 pub type App {
-  App(theme: Theme, user: User, ws: Websocket)
+  App(show_mobile_menu: Bool, theme: Theme, user: User, ws: Websocket)
 }

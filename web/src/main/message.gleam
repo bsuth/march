@@ -24,6 +24,7 @@ pub type Message {
 
   ApiInitGetResponse(Result(User, rsvp.Error(String)))
   RouterChangedUri(Uri)
+  ToggleMobileMenu
   ToggleTheme
   WebsocketClose
   WebsocketError

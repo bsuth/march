@@ -169,7 +169,7 @@ pub fn view(
       position: props.engine.position,
       settings: props.engine.kernel.settings,
     ),
-    [attribute.class("w-full h-full"), ..attrs],
+    attrs,
   )
 }
 

@@ -74,7 +74,7 @@ fn turn_moves_view(turn: Turn) {
       attribute.class("flex items-center gap-1"),
     ],
     [
-      phosphor.line_segment_regular([]),
+      phosphor.arrow_fat_lines_up_regular([]),
       list.length(turn.marches) + 1 |> int.to_string() |> html.text(),
     ],
   )
@@ -89,7 +89,7 @@ fn turn_deploy_view(turn: Turn) {
       attribute.class("flex items-center gap-1"),
     ],
     [
-      phosphor.castle_turret_regular([]),
+      phosphor.hand_deposit_regular([]),
       turn_card_view(card.face, card.suit),
     ],
   )
@@ -111,7 +111,7 @@ fn turn_draw_view(turn: Turn) {
       attribute.class("flex items-center gap-1"),
     ],
     [
-      phosphor.hand_regular([]),
+      phosphor.hand_withdraw_regular([]),
       case turn {
         turn.Controlled(_, _, _, _, option.Some(card)) ->
           turn_card_view(card.face, card.suit)

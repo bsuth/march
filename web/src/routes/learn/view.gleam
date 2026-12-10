@@ -10,16 +10,16 @@ import routes/learn/model.{type Model}
 pub fn view(_model: Model) {
   html.div(
     [
-      attribute.class("w-full max-w-5xl mx-auto"),
+      attribute.class("w-full max-w-5xl mx-auto p-16"),
       attribute.class("flex flex-col gap-12"),
-      attribute.class("md:p-16 max-md:p-8"),
+      attribute.class("max-md:p-8"),
     ],
     [
       section_view("Learn", [
         html.div(
           [
             attribute.class("flex gap-4"),
-            attribute.class("lg:flex-row max-lg:flex-col"),
+            attribute.class("max-lg:flex-col"),
           ],
           [
             block_link.view(

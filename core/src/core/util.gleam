@@ -1,4 +1,6 @@
+import gleam/int
 import gleam/list
+import gleam/order
 import yuzu
 
 pub fn eq(a: t, b: t) {
@@ -39,4 +41,15 @@ pub fn find_list_index(list: List(a), value: a) {
       False -> Error(Nil)
     }
   })
+}
+
+pub fn insert_list_index(list: List(a), index: Int, value: a) {
+  case int.compare(index, 0), list {
+    order.Eq, _ -> list.prepend(list, value)
+    order.Gt, [head, ..tail] ->
+      tail
+      |> insert_list_index(index - 1, value)
+      |> list.prepend(head)
+    _, _ -> list
+  }
 }

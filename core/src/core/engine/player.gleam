@@ -185,17 +185,21 @@ pub fn deploy(player: Player, deploy_card: Card) {
   }
 }
 
-pub fn draw(player: Player, card: Card) {
+pub fn draw(player: Player, card: Card, index: Int) {
   case player {
     Managed(_, deck, hand, ..) ->
       Managed(
         ..player,
         deck: list.drop(deck, 1),
-        hand: list.prepend(hand, card),
+        hand: util.insert_list_index(hand, index, card),
       )
 
     Controlled(_, deck, hand, ..) ->
-      Controlled(..player, deck: deck - 1, hand: list.prepend(hand, card))
+      Controlled(
+        ..player,
+        deck: deck - 1,
+        hand: util.insert_list_index(hand, index, card),
+      )
 
     Observed(_, deck, hand, ..) ->
       Observed(..player, deck: deck - 1, hand: hand + 1)

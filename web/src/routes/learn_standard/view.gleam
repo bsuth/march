@@ -208,20 +208,19 @@ fn chapter_conclusion_view(model: Model) {
       html.text(" page (if they have not done so already)."),
     ]),
     html.p([], [
-      html.text("Learning "),
+      html.text("In particular, learning "),
       text_link.view("/learn/marching", [], [
-        html.text(" how marching officially works "),
+        html.text(" how marching officially works"),
       ]),
-      html.text(
-        " (which is defined more abstractly to apply to all game modes uniformly) and ",
-      ),
+      html.text(", as well as "),
       text_link.view("/learn/traits", [], [
         html.text("traits"),
       ]),
       html.text(
-        " will give the player a much deeper understanding of the game. In
-        particular, it allows the rules of all game modes to be trivially
-        defined via traits and will open up the world of custom game modes.",
+        ", will give the player a much deeper understanding of the game and
+        allows the rules of all game modes to be trivially defined via traits.
+        Consequently, this will additionally open up the world of custom game
+        modes.",
       ),
     ]),
   ])

@@ -183,8 +183,14 @@ fn chapter_deploying_view(model: Model) {
         html.text(
           "Before a player can end their turn, they must play a card from their
           hand onto their base if possible, i.e. if the base is empty and the
-          player has cards in their hand. If the player deployed a card, they
-          additionally draws a card from their deck into their hand.",
+          player has cards in their hand.",
+        ),
+      ]),
+      html.p([], [
+        html.text(
+          "If the player deploys a card, they additionally draw a card from
+          their deck into their hand (online, this is done automatically for
+          you when ending the turn).",
         ),
       ]),
       html.p([], [
@@ -215,6 +221,7 @@ fn chapter_deploying_view(model: Model) {
           on_internal: message.OnGameBoardMessage,
           on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
         ),
+        model.engine,
         message.Deploy,
       ),
     ],
@@ -244,11 +251,13 @@ fn chapter_leading_view(model: Model) {
           continue your turn by deploying a card from your hand.",
         ),
       ]),
-      tutorial.lead_alert_view(model.engine, model.turn_request),
-      tutorial.deployment_alert_view(
-        model.turn_request_engine,
-        model.turn_request,
-      ),
+      html.div([attribute.class("flex flex-col gap-2")], [
+        tutorial.lead_alert_view(model.engine, model.turn_request),
+        tutorial.deployment_alert_view(
+          model.turn_request_engine,
+          model.turn_request,
+        ),
+      ]),
     ],
     [
       tutorial.board_hand_view(
@@ -261,6 +270,7 @@ fn chapter_leading_view(model: Model) {
           on_internal: message.OnGameBoardMessage,
           on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
         ),
+        model.engine,
         message.Deploy,
       ),
     ],
@@ -290,10 +300,18 @@ fn chapter_marching_view(model: Model) {
           move it, since the destination is already pre-determined.",
         ),
       ]),
+      html.div([attribute.class("flex flex-col gap-2")], [
+        tutorial.lead_alert_view(model.engine, model.turn_request),
+        tutorial.march_alert_view(model.turn_request),
+        tutorial.deployment_alert_view(
+          model.turn_request_engine,
+          model.turn_request,
+        ),
+      ]),
       admonition.view(admonition.Info, [], [
         html.p([], [
           html.text(
-            "This is actually a simplified explanation of how Marching works,
+            "This is actually a simplified explanation of how marching works,
             specifically for Classic Mode. For the more abstract and rigorous
             explanation, you can view the dedicated ",
           ),
@@ -305,12 +323,6 @@ fn chapter_marching_view(model: Model) {
       ]),
     ],
     [
-      tutorial.lead_alert_view(model.engine, model.turn_request),
-      tutorial.march_alert_view(model.turn_request),
-      tutorial.deployment_alert_view(
-        model.turn_request_engine,
-        model.turn_request,
-      ),
       tutorial.board_hand_view(
         model.game_board_model,
         game_board.Props(
@@ -321,6 +333,7 @@ fn chapter_marching_view(model: Model) {
           on_internal: message.OnGameBoardMessage,
           on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
         ),
+        model.engine,
         message.Deploy,
       ),
     ],
@@ -341,21 +354,15 @@ fn chapter_turn_recap_view(model: Model) {
         "Feel free to take a moment and play around with the many different
         turns possible in this more advanced position.",
       ),
-      tutorial.lead_alert_view(model.engine, model.turn_request),
-      tutorial.march_alert_view(model.turn_request),
-      tutorial.deployment_alert_view(
-        model.turn_request_engine,
-        model.turn_request,
-      ),
-      tutorial.valid_turn_alert_view(model.engine, model.turn_request),
-      button.view(
-        [
-          attribute.class("w-fit"),
-          attribute.disabled(option.is_none(model.turn_request.lead)),
-          event.on_click(message.ResetTurnRequest),
-        ],
-        [html.text("Reset Position")],
-      ),
+      html.div([attribute.class("flex flex-col gap-2")], [
+        tutorial.lead_alert_view(model.engine, model.turn_request),
+        tutorial.march_alert_view(model.turn_request),
+        tutorial.deployment_alert_view(
+          model.turn_request_engine,
+          model.turn_request,
+        ),
+        tutorial.valid_turn_alert_view(model.engine, model.turn_request),
+      ]),
     ],
     [
       tutorial.board_hand_view(
@@ -368,6 +375,7 @@ fn chapter_turn_recap_view(model: Model) {
           on_internal: message.OnGameBoardMessage,
           on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
         ),
+        model.engine,
         message.Deploy,
       ),
     ],
@@ -450,7 +458,7 @@ fn chapter_capturing_practice_view(model: Model) {
       ),
     ],
     [
-      tutorial.board_hand_view(
+      tutorial.board_view(
         model.game_board_model,
         game_board.Props(
           engine: model.turn_request_engine,
@@ -460,7 +468,6 @@ fn chapter_capturing_practice_view(model: Model) {
           on_internal: message.OnGameBoardMessage,
           on_update_turn_request: option.Some(message.OnUpdateTurnRequest),
         ),
-        message.Deploy,
       ),
     ],
   )

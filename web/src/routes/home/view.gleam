@@ -13,13 +13,13 @@ import routes/home/model.{type Model}
 pub fn view(model: Model) {
   html.div(
     [
-      attribute.class("max-w-5xl mx-auto"),
+      attribute.class("max-w-5xl mx-auto p-16"),
       attribute.class("flex flex-col gap-16"),
-      attribute.class("md:p-16 max-md:p-8"),
+      attribute.class("max-md:p-8 max-sm:p-4"),
     ],
     [
       hero_view(model),
-      how_to_play_view(),
+      overview_view(),
     ],
   )
 }
@@ -28,24 +28,36 @@ fn hero_view(model: Model) {
   html.div(
     [
       attribute.class("flex justify-around items-center gap-8"),
-      attribute.class("md:flex-row max-md:flex-col"),
+      attribute.class("max-md:flex-col"),
     ],
     [
-      html.div([attribute.class("flex flex-col gap-4")], [
-        html.div([attribute.class("flex flex-col gap-1")], [
-          html.h1([], [html.text("March")]),
-          html.text("A deceptively simple card game for strategists."),
-        ]),
-        html.a([attribute.href("/play")], [
-          button.view([], [
-            html.text("Play"),
+      html.div(
+        [
+          attribute.class("flex flex-col gap-4"),
+          attribute.class("max-md:items-center"),
+        ],
+        [
+          html.div(
+            [
+              attribute.class("flex flex-col gap-2"),
+              attribute.class("max-md:text-center"),
+            ],
+            [
+              html.h1([], [html.text("March")]),
+              html.text("A deceptively simple card game for strategists."),
+            ],
+          ),
+          html.a([attribute.href("/play")], [
+            button.view([], [
+              html.text("Play"),
+            ]),
           ]),
-        ]),
-      ]),
+        ],
+      ),
       // TODO: make this a real game replay?
       html.div(
         [
-          attribute.class("md:w-48 md:h-48"),
+          attribute.class("w-48 h-48"),
           attribute.class("max-md:w-64 max-md:h-64"),
         ],
         [
@@ -66,12 +78,12 @@ fn hero_view(model: Model) {
   )
 }
 
-fn how_to_play_view() {
-  section_view("How to Play", [
+fn overview_view() {
+  section_view("Overview", [
     html.div(
       [
-        attribute.class("grid items-start gap-8"),
-        attribute.class("md:grid-cols-3 max-md:grid-cols-1"),
+        attribute.class("grid grid-cols-3 items-start gap-8"),
+        attribute.class("max-md:grid-cols-1"),
       ],
       [
         how_to_play_step_view(

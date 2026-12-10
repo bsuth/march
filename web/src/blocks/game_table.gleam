@@ -165,7 +165,7 @@ pub fn view(
   html.div(
     [
       attribute.class("h-full"),
-      attribute.class("flex justify-center gap-8"),
+      attribute.class("flex justify-center gap-4"),
       ..attrs
     ],
     [
@@ -182,7 +182,7 @@ pub fn view(
           html.div(
             [
               attribute.class("w-full h-full"),
-              attribute.class("flex justify-center items-center gap-8"),
+              attribute.class("flex justify-center gap-8"),
             ],
             [
               case engine.kernel.settings.doubles {
@@ -205,9 +205,7 @@ pub fn view(
                     |> props.on_internal()
                   }),
                 ),
-                [
-                  attribute.class("w-full h-full"),
-                ],
+                [],
               ),
               case engine.kernel.settings.doubles {
                 True -> player_hand_view(model, props, 3)
@@ -275,7 +273,7 @@ fn player_hand_view(
 ) {
   let engine = case model.preview_engine {
     option.Some(preview_engine) -> preview_engine
-    option.None -> model.turn_request_engine
+    option.None -> props.engine
   }
 
   let assert Ok(player) = util.get_list_index(engine.players, player_index)
@@ -298,7 +296,10 @@ fn player_hand_view(
       card_art: props.engine.kernel.settings.card_arts
         |> util.get_list_index(player_index)
         |> result.unwrap(card_art.DefaultBlack),
-      highlight: can_deploy,
+      deployed: case can_deploy {
+        True -> model.turn_request.deploy
+        False -> option.None
+      },
       on_card_click: case can_deploy {
         True ->
           option.Some(fn(card) {
@@ -307,9 +308,10 @@ fn player_hand_view(
         False -> option.None
       },
       player:,
+      show_deck: True,
       vertical: engine.kernel.settings.doubles && player_index % 2 == 1,
     ),
-    [],
+    [attribute.class("max-h-28")],
   )
 }
 

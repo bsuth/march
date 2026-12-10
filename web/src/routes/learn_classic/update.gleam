@@ -20,7 +20,6 @@ pub fn update(model: Model, message: Message) {
     message.OnTutorialMessage(message) -> on_tutorial_message(model, message)
     message.OnUpdateTurnRequest(turn_request) ->
       on_update_turn_request(model, turn_request)
-    message.ResetTurnRequest -> reset_turn_request(model)
     message.ShuffleCards -> shuffle_cards(model)
   }
 }
@@ -63,15 +62,6 @@ fn on_update_turn_request(model: Model, turn_request: turn.Request) {
     engine.preview_turn_request(model.engine, turn_request)
 
   #(Model(..model, turn_request:, turn_request_engine:), effect.none())
-}
-
-fn reset_turn_request(model: Model) {
-  let turn_request = turn.Request(option.None, [], option.None)
-
-  #(
-    Model(..model, turn_request:, turn_request_engine: model.engine),
-    effect.none(),
-  )
 }
 
 fn shuffle_cards(model: Model) {
