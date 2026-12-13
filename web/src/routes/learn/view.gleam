@@ -72,7 +72,7 @@ pub fn view(_model: Model) {
               icon: phosphor.arrow_fat_up_regular,
             ),
             [attribute.class("flex-1")],
-            [html.text("TODO")],
+            [html.text("The first card move of a turn.")],
           ),
           block_link.view(
             block_link.Props(
@@ -81,7 +81,7 @@ pub fn view(_model: Model) {
               icon: phosphor.arrow_fat_lines_up_regular,
             ),
             [attribute.class("flex-1")],
-            [html.text("TODO")],
+            [html.text("Additional chained card moves.")],
           ),
           block_link.view(
             block_link.Props(
@@ -90,7 +90,7 @@ pub fn view(_model: Model) {
               icon: phosphor.hand_deposit_regular,
             ),
             [attribute.class("flex-1")],
-            [html.text("TODO")],
+            [html.text("Playing cards from your hand.")],
           ),
           block_link.view(
             block_link.Props(
@@ -99,7 +99,7 @@ pub fn view(_model: Model) {
               icon: phosphor.sword_regular,
             ),
             [attribute.class("flex-1")],
-            [html.text("TODO")],
+            [html.text("Removing opponent's cards.")],
           ),
           block_link.view(
             block_link.Props(
@@ -108,7 +108,7 @@ pub fn view(_model: Model) {
               icon: phosphor.dna_regular,
             ),
             [attribute.class("flex-1")],
-            [html.text("TODO")],
+            [html.text("How cards move.")],
           ),
         ]),
       ]),
