@@ -1,43 +1,54 @@
 import lustre/attribute.{type Attribute}
 import lustre/element/html
-import lustre/event
+import phosphor
 
 pub type Props(message) {
-  Props(disabled: Bool, on_update: fn(Bool) -> message, value: Bool)
+  Props(mode: Mode, value: Bool)
+}
+
+pub type Mode {
+  Read
+  Write
+  Disabled
 }
 
 pub fn view(props: Props(message), attrs: List(Attribute(message))) {
+  let icon_attributes = [
+    attribute.class("size-10"),
+    attribute.class("text-(--march-50)"),
+    attribute.class("select-none"),
+  ]
+
   html.div(
     [
-      attribute.class("w-12 h-6"),
-      attribute.class("flex items-center"),
-      attribute.class("rounded-full"),
-      attribute.class("relative"),
-      attribute.class("cursor-pointer"),
-      attribute.class("select-none"),
-      attribute.class("transition-all"),
-      case props.value {
-        True -> attribute.class("bg-(--march-800)")
-        False -> attribute.class("bg-(--march-400)")
+      attribute.class("w-fit flex"),
+      case props.mode {
+        Write -> attribute.class("cursor-pointer")
+        _ -> attribute.none()
       },
-      event.on_click(props.on_update(!props.value)),
       ..attrs
     ],
     [
-      html.div(
-        [
-          attribute.class("size-4"),
-          attribute.class("absolute top-1/2 -translate-y-1/2"),
-          attribute.class("bg-(--march-50)"),
-          attribute.class("rounded-full"),
-          attribute.class("transition-all"),
-          case props.value {
-            True -> attribute.class("left-7")
-            False -> attribute.class("left-1")
-          },
-        ],
-        [],
-      ),
+      phosphor.x_circle_regular([
+        attribute.class("bg-(--march-danger)"),
+        case props.mode, props.value {
+          Read, True -> attribute.class("hidden")
+          Write, True -> attribute.class("opacity-50")
+          Disabled, _ -> attribute.class("opacity-50")
+          _, _ -> attribute.none()
+        },
+        ..icon_attributes
+      ]),
+      phosphor.check_circle_regular([
+        attribute.class("bg-(--march-success)"),
+        case props.mode, props.value {
+          Read, False -> attribute.class("hidden")
+          Write, False -> attribute.class("opacity-50")
+          Disabled, _ -> attribute.class("opacity-50")
+          _, _ -> attribute.none()
+        },
+        ..icon_attributes
+      ]),
     ],
   )
 }

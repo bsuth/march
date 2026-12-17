@@ -44,6 +44,8 @@ fn on_message(state: State, message: ipc.LobbyManager) {
     ipc.LobbyManagerDelete(lobby_id:) -> on_delete(state, lobby_id)
     ipc.LobbyManagerForward(lobby_id:, message:) ->
       on_forward(state, lobby_id, message)
+    ipc.LobbyManagerGet(lobby_id:, reply_subject:) ->
+      on_get(state, lobby_id, reply_subject)
     ipc.LobbyManagerNew(reply_subject:, owner_user_id:, engine_settings:) ->
       on_new(state, reply_subject, owner_user_id, engine_settings)
   }
@@ -55,12 +57,21 @@ fn on_delete(state: State, lobby_id: String) {
 }
 
 fn on_forward(state: State, lobby_id: String, lobby_message: ipc.Lobby) {
-  use match_subject <- yuzu.ok(
+  use lobby_subject <- yuzu.ok(
     dict.get(state.lobbies, lobby_id),
     actor.continue(state),
   )
 
-  process.send(match_subject, lobby_message)
+  process.send(lobby_subject, lobby_message)
+  actor.continue(state)
+}
+
+fn on_get(
+  state: State,
+  lobby_id: String,
+  reply_subject: Subject(Result(Subject(ipc.Lobby), Nil)),
+) {
+  process.send(reply_subject, dict.get(state.lobbies, lobby_id))
   actor.continue(state)
 }
 

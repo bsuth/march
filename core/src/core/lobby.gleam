@@ -13,7 +13,7 @@ pub type Lobby {
     id: String,
     engine_settings: EngineSettings,
     owner_user_id: String,
-    player_user_ids: List(Option(String)),
+    players: List(Option(#(String, Bool))),
     users: List(User),
   )
 }
@@ -28,8 +28,16 @@ pub fn json(lobby: Lobby) {
     #("engine_settings", engine_settings.json(lobby.engine_settings)),
     #("owner_user_id", json.string(lobby.owner_user_id)),
     #(
-      "player_user_ids",
-      json.array(lobby.player_user_ids, json.nullable(_, json.string)),
+      "players",
+      json.array(
+        lobby.players,
+        json.nullable(_, fn(lobby_player) {
+          json.object([
+            #("user_id", json.string(lobby_player.0)),
+            #("ready", json.bool(lobby_player.1)),
+          ])
+        }),
+      ),
     ),
     #("users", json.array(lobby.users, user.json)),
   ])
@@ -42,27 +50,37 @@ pub fn decoder() {
     engine_settings.decoder(),
   )
   use owner_user_id <- decode.field("owner_user_id", decode.string)
-  use player_user_ids <- decode.field(
-    "player_user_ids",
-    decode.list(decode.optional(decode.string)),
+  use players <- decode.field(
+    "players",
+    decode.list(
+      decode.optional({
+        use user_id <- decode.field("user_id", decode.string)
+        use ready <- decode.field("ready", decode.bool)
+        decode.success(#(user_id, ready))
+      }),
+    ),
   )
   use users <- decode.field("users", decode.list(user.decoder()))
 
-  decode.success(Lobby(
-    id:,
-    engine_settings:,
-    owner_user_id:,
-    player_user_ids:,
-    users:,
-  ))
+  decode.success(Lobby(id:, engine_settings:, owner_user_id:, players:, users:))
 }
 
 // -----------------------------------------------------------------------------
 // Lib
 // -----------------------------------------------------------------------------
 
-pub fn get_player_user_id(lobby: Lobby, player_index: Int) {
-  case lobby.player_user_ids, player_index {
+pub fn clear_ready_players(lobby: Lobby) {
+  Lobby(
+    ..lobby,
+    players: list.map(
+      lobby.players,
+      option.map(_, fn(lobby_player) { #(lobby_player.0, False) }),
+    ),
+  )
+}
+
+pub fn get_player(lobby: Lobby, lobby_player_index: Int) {
+  case lobby.players, lobby_player_index {
     [p1, ..], 0 -> Ok(p1)
     [_, p2, ..], 1 -> Ok(p2)
     [_, _, p3, ..], 2 -> Ok(p3)
@@ -72,18 +90,18 @@ pub fn get_player_user_id(lobby: Lobby, player_index: Int) {
 }
 
 pub fn remove_user(lobby: Lobby, removed_user_id: String) {
-  let player_user_ids =
-    list.map(lobby.player_user_ids, fn(player_user_id) {
-      case player_user_id {
-        option.Some(player_user_id) if player_user_id == removed_user_id ->
+  let players =
+    list.map(lobby.players, fn(lobby_player) {
+      case lobby_player {
+        option.Some(lobby_player) if lobby_player.0 == removed_user_id ->
           option.None
-        _ -> player_user_id
+        _ -> lobby_player
       }
     })
 
   Lobby(
     ..lobby,
-    player_user_ids:,
+    players:,
     users: list.filter(lobby.users, fn(user) { user.id != removed_user_id }),
   )
 }
@@ -91,46 +109,63 @@ pub fn remove_user(lobby: Lobby, removed_user_id: String) {
 pub fn set_doubles(lobby: Lobby, doubles: Bool) {
   let engine_settings = EngineSettings(..lobby.engine_settings, doubles:)
 
-  let player_user_ids = case doubles, lobby.player_user_ids {
+  let players = case doubles, lobby.players {
     True, [p1, p2] -> [p1, option.None, p2, option.None]
     False, [p1, _, p3, _] -> [p1, p3]
-    _, _ -> lobby.player_user_ids
+    _, _ -> lobby.players
   }
 
-  Lobby(..lobby, engine_settings:, player_user_ids:)
+  Lobby(..lobby, engine_settings:, players:)
 }
 
 pub fn set_player_user_id(
   lobby: Lobby,
-  player_index: Int,
+  lobby_player_index: Int,
   user_id: Option(String),
 ) {
   case user_id {
     option.None -> {
-      let player_user_ids =
-        list.index_map(lobby.player_user_ids, fn(player_user_id, index) {
-          case index == player_index {
+      let players =
+        list.index_map(lobby.players, fn(lobby_player, index) {
+          case index == lobby_player_index {
             True -> option.None
-            False -> player_user_id
+            False -> lobby_player
           }
         })
 
-      Ok(Lobby(..lobby, player_user_ids:))
+      Ok(Lobby(..lobby, players:))
     }
 
     option.Some(user_id) -> {
-      let player_user_ids =
-        list.index_map(lobby.player_user_ids, fn(player_user_id, index) {
-          use <- yuzu.false(index == player_index, option.Some(user_id))
-          use player_user_id <- yuzu.some_(player_user_id)
+      let players =
+        list.index_map(lobby.players, fn(lobby_player, index) {
+          use <- yuzu.false(
+            index == lobby_player_index,
+            option.Some(#(user_id, False)),
+          )
 
-          case player_user_id == user_id {
+          use lobby_player <- yuzu.some_(lobby_player)
+
+          case lobby_player.0 == user_id {
             True -> option.None
-            False -> option.Some(player_user_id)
+            False -> option.Some(lobby_player)
           }
         })
 
-      Ok(Lobby(..lobby, player_user_ids:))
+      Ok(Lobby(..lobby, players:))
     }
   }
+}
+
+pub fn set_player_ready(lobby: Lobby, user_id: String, ready: Bool) {
+  let players =
+    list.map(lobby.players, fn(lobby_player) {
+      case lobby_player {
+        option.Some(lobby_player) if lobby_player.0 == user_id ->
+          option.Some(#(user_id, ready))
+        _ -> lobby_player
+      }
+    })
+
+  Ok(Lobby(..lobby, players:))
 }

@@ -3,6 +3,7 @@ import core/lobby.{type Lobby}
 import gleam/option.{type Option}
 import main/app.{type App}
 import routes/lobby/message.{type Message}
+import routes/lobby/mode_preset.{type ModePreset}
 
 pub type Model {
   Model(
@@ -10,6 +11,7 @@ pub type Model {
     lobby: Option(Lobby),
     lobby_id: String,
     lobby_loading: Bool,
+    mode_preset: ModePreset,
     url_copy_button_model: copy_button.Model(Message),
   )
 }

@@ -5,15 +5,14 @@ import core/engine/settings.{
 }
 import core/lobby.{type Lobby, Lobby}
 import core/user.{type User, User}
-import core/ws_api/ws_lobby
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
-import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option}
 import gleam/otp/actor
 import ipc
 import lib/guest
+import lib/wsapi
 import names.{type Names}
 import yuzu
 
@@ -48,7 +47,7 @@ pub fn start(
         id:,
         engine_settings:,
         owner_user_id:,
-        player_user_ids: [option.None, option.None],
+        players: [option.None, option.None],
         users: [],
       )
 
@@ -90,6 +89,8 @@ fn on_message(state: LobbyActor, message: ipc.Lobby) {
       on_update_hand_size(state, request_user_id, hand_size)
     ipc.LobbyUpdateMode(request_user_id:, mode:) ->
       on_update_mode(state, request_user_id, mode)
+    ipc.LobbyUpdatePlayerReady(request_user_id:, user_id:, ready:) ->
+      on_update_player_ready(state, request_user_id, user_id, ready)
     ipc.LobbyUpdatePlayerUserId(request_user_id:, player_index:, user_id:) ->
       on_update_player_user_id(state, request_user_id, player_index, user_id)
     ipc.LobbyStart(request_user_id:) -> on_start(state, request_user_id)
@@ -132,9 +133,10 @@ fn on_enter(
       LobbyActorUserMeta(subject: enter_user_subject, monitor:),
     )
 
-  ws_lobby.EnteredPayload(state.lobby.id, lobby_user)
-  |> ws_lobby.entered_json()
-  |> broadcast_json(meta, _)
+  meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_entered(state.lobby.id, lobby_user)
 
   let selector =
     process.select_specific_monitor(state.selector, monitor, fn(_) {
@@ -157,9 +159,10 @@ fn on_exit(state: LobbyActor, exit_user_id: String) {
 
   let meta = dict.delete(state.meta, exit_user_id)
 
-  ws_lobby.ExitedPayload(state.lobby.id, exit_user_id)
-  |> ws_lobby.exited_json()
-  |> broadcast_json(meta, _)
+  meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_exited(state.lobby.id, exit_user_id)
 
   let selector =
     process.deselect_specific_monitor(state.selector, exit_user_meta.monitor)
@@ -187,11 +190,11 @@ fn on_start(state: LobbyActor, request_user_id: String) {
     actor.continue(state),
   )
 
-  use player_user_ids <- yuzu.ok(
-    list.try_map(state.lobby.player_user_ids, fn(player_user_id) {
-      case player_user_id {
+  use match_players <- yuzu.ok(
+    list.try_map(state.lobby.players, fn(lobby_player) {
+      case lobby_player {
         option.None -> Error(Nil)
-        option.Some(player_user_id) -> Ok(player_user_id)
+        option.Some(lobby_player) -> Ok(lobby_player.0)
       }
     }),
     actor.continue(state),
@@ -204,13 +207,14 @@ fn on_start(state: LobbyActor, request_user_id: String) {
       ipc.MatchManagerNew(
         reply_subject,
         state.lobby.engine_settings,
-        player_user_ids,
+        match_players,
       )
     })
 
-  ws_lobby.StartedPayload(state.lobby.id, match_id)
-  |> ws_lobby.started_json()
-  |> broadcast_json(state.meta, _)
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_started(state.lobby.id, match_id)
 
   actor.stop()
 }
@@ -221,9 +225,10 @@ fn on_terminate(state: LobbyActor, request_user_id: String) {
     actor.continue(state),
   )
 
-  state.lobby.id
-  |> ws_lobby.terminated_json()
-  |> broadcast_json(state.meta, _)
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_terminated(state.lobby.id)
 
   actor.stop()
 }
@@ -234,9 +239,10 @@ fn on_update_board(state: LobbyActor, request_user_id: String, board: Board) {
     actor.continue(state),
   )
 
-  ws_lobby.UpdateBoardPayload(state.lobby.id, board)
-  |> ws_lobby.update_board_json()
-  |> broadcast_json(state.meta, _)
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_updated_board(state.lobby.id, board)
 
   let doubles = case board.height < 2 {
     True -> False
@@ -244,7 +250,10 @@ fn on_update_board(state: LobbyActor, request_user_id: String, board: Board) {
   }
   let engine_settings =
     EngineSettings(..state.lobby.engine_settings, board:, doubles:)
-  let lobby = Lobby(..state.lobby, engine_settings:)
+
+  let lobby =
+    Lobby(..state.lobby, engine_settings:)
+    |> lobby.clear_ready_players()
 
   LobbyActor(..state, lobby:) |> actor.continue()
 }
@@ -259,11 +268,15 @@ fn on_update_doubles(
     actor.continue(state),
   )
 
-  ws_lobby.UpdateDoublesPayload(state.lobby.id, doubles)
-  |> ws_lobby.update_doubles_json()
-  |> broadcast_json(state.meta, _)
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_updated_doubles(state.lobby.id, doubles)
 
-  let lobby = lobby.set_doubles(state.lobby, doubles)
+  let lobby =
+    state.lobby
+    |> lobby.set_doubles(doubles)
+    |> lobby.clear_ready_players()
 
   LobbyActor(..state, lobby:) |> actor.continue()
 }
@@ -278,13 +291,17 @@ fn on_update_hand_size(
     actor.continue(state),
   )
 
-  ws_lobby.UpdateHandSizePayload(state.lobby.id, hand_size)
-  |> ws_lobby.update_hand_size_json()
-  |> broadcast_json(state.meta, _)
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_updated_hand_size(state.lobby.id, hand_size)
 
   let engine_settings =
     EngineSettings(..state.lobby.engine_settings, hand_size:)
-  let lobby = Lobby(..state.lobby, engine_settings:)
+
+  let lobby =
+    Lobby(..state.lobby, engine_settings:)
+    |> lobby.clear_ready_players()
 
   LobbyActor(..state, lobby:) |> actor.continue()
 }
@@ -295,12 +312,37 @@ fn on_update_mode(state: LobbyActor, request_user_id: String, mode: Mode) {
     actor.continue(state),
   )
 
-  ws_lobby.UpdateModePayload(state.lobby.id, mode)
-  |> ws_lobby.update_mode_json()
-  |> broadcast_json(state.meta, _)
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_updated_mode(state.lobby.id, mode)
 
   let engine_settings = EngineSettings(..state.lobby.engine_settings, mode:)
-  let lobby = Lobby(..state.lobby, engine_settings:)
+
+  let lobby =
+    Lobby(..state.lobby, engine_settings:)
+    |> lobby.clear_ready_players()
+
+  LobbyActor(..state, lobby:) |> actor.continue()
+}
+
+fn on_update_player_ready(
+  state: LobbyActor,
+  request_user_id: String,
+  user_id: String,
+  ready: Bool,
+) {
+  use <- yuzu.true(request_user_id == user_id, actor.continue(state))
+
+  use lobby <- yuzu.ok(
+    lobby.set_player_ready(state.lobby, user_id, ready),
+    actor.continue(state),
+  )
+
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_updated_player_ready(state.lobby.id, user_id, ready)
 
   LobbyActor(..state, lobby:) |> actor.continue()
 }
@@ -321,19 +363,11 @@ fn on_update_player_user_id(
     actor.continue(state),
   )
 
-  ws_lobby.UpdatePlayerUserIdPayload(state.lobby.id, player_index, user_id)
-  |> ws_lobby.update_player_user_id_json()
-  |> broadcast_json(state.meta, _)
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_updated_player_user_id(state.lobby.id, player_index, user_id)
 
-  LobbyActor(..state, lobby:) |> actor.continue()
-}
-
-// -----------------------------------------------------------------------------
-// Lib
-// -----------------------------------------------------------------------------
-
-fn broadcast_json(meta: Dict(String, LobbyActorUserMeta), payload: Json) {
-  dict.each(meta, fn(_, user_meta) {
-    process.send(user_meta.subject, ipc.WebsocketJson(payload))
-  })
+  LobbyActor(..state, lobby: lobby.clear_ready_players(lobby))
+  |> actor.continue()
 }

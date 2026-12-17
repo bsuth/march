@@ -18,6 +18,7 @@ pub type Lobby {
   LobbyUpdateDoubles(request_user_id: String, doubles: Bool)
   LobbyUpdateHandSize(request_user_id: String, hand_size: Int)
   LobbyUpdateMode(request_user_id: String, mode: Mode)
+  LobbyUpdatePlayerReady(request_user_id: String, user_id: String, ready: Bool)
   LobbyUpdatePlayerUserId(
     request_user_id: String,
     player_index: Int,
@@ -30,6 +31,10 @@ pub type Lobby {
 pub type LobbyManager {
   LobbyManagerDelete(lobby_id: String)
   LobbyManagerForward(lobby_id: String, message: Lobby)
+  LobbyManagerGet(
+    lobby_id: String,
+    reply_subject: Subject(Result(Subject(Lobby), Nil)),
+  )
   LobbyManagerNew(
     reply_subject: Subject(String),
     owner_user_id: String,
@@ -47,6 +52,10 @@ pub type Match {
 pub type MatchManager {
   MatchManagerDelete(match_id: String)
   MatchManagerForward(match_id: String, message: Match)
+  MatchManagerGet(
+    match_id: String,
+    reply_subject: Subject(Result(Subject(Match), Nil)),
+  )
   MatchManagerNew(
     reply_subject: Subject(String),
     engine_settings: EngineSettings,

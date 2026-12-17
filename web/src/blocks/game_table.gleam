@@ -173,6 +173,10 @@ pub fn view(
         [
           attribute.class("max-w-2xl flex-2"),
           attribute.class("flex flex-col justify-center items-center gap-8"),
+          case props.flipped {
+            True -> attribute.class("flex-col-reverse")
+            False -> attribute.none()
+          },
         ],
         [
           player_hand_view(model, props, case engine.kernel.settings.doubles {

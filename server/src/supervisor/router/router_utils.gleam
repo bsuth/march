@@ -14,3 +14,8 @@ pub fn json_response(payload: Json) {
   |> response.set_header("content-type", "application/json")
   |> response.set_body(body)
 }
+
+pub fn not_found_response() {
+  response.new(404)
+  |> response.set_body(bytes_tree.new() |> mist.Bytes())
+}

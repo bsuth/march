@@ -1,6 +1,7 @@
 import core/engine/board.{type Board, Board}
 import core/engine/card_art.{type CardArt}
-import core/engine/mode.{type Mode}
+import core/engine/mode.{type Mode, Mode}
+import core/engine/trait
 import gleam/dynamic/decode
 import gleam/json
 
@@ -47,7 +48,7 @@ pub fn classic() {
     card_arts: [card_art.DefaultBlack, card_art.DefaultWhite],
     doubles: False,
     hand_size: 4,
-    mode: mode.Classic,
+    mode: mode.classic(),
   )
 }
 
@@ -57,7 +58,7 @@ pub fn standard() {
     card_arts: [card_art.DefaultBlack, card_art.DefaultWhite],
     doubles: False,
     hand_size: 4,
-    mode: mode.Standard,
+    mode: mode.standard(),
   )
 }
 
@@ -72,7 +73,12 @@ pub fn doubles() {
     ],
     doubles: True,
     hand_size: 4,
-    mode: mode.AnyMarch,
+    mode: Mode(
+      jack: [trait.Adjacent, trait.AnyMarch],
+      queen: [trait.Adjacent, trait.AnyMarch],
+      king: [trait.Adjacent, trait.AnyMarch],
+      ace: [trait.Adjacent, trait.AnyMarch],
+    ),
   )
 }
 
