@@ -18,12 +18,6 @@
 }
 
 :root {
-  --march-primary: var(--color-sky-600);
-  --march-info: var(--color-neutral-600);
-  --march-success: var(--color-emerald-600);
-  --march-warning: var(--color-amber-600);
-  --march-danger: var(--color-red-600);
-
   --march-suit-red: var(--color-red-400);
 
   [data-theme=light] {
@@ -40,6 +34,12 @@
     --march-800: var(--color-neutral-800);
     --march-900: var(--color-neutral-900);
     --march-950: var(--color-neutral-950);
+
+    --march-primary: var(--color-sky-600);
+    --march-info: var(--color-neutral-600);
+    --march-success: var(--color-emerald-600);
+    --march-warning: var(--color-amber-600);
+    --march-danger: var(--color-red-600);
   }
 
   [data-theme=dark] {
@@ -56,6 +56,12 @@
     --march-800: var(--color-neutral-200);
     --march-900: var(--color-neutral-100);
     --march-950: var(--color-neutral-50);
+
+    --march-primary: var(--color-sky-400);
+    --march-info: var(--color-neutral-400);
+    --march-success: var(--color-emerald-400);
+    --march-warning: var(--color-amber-400);
+    --march-danger: var(--color-red-400);
   }
 }
 

@@ -1,37 +1,31 @@
 import core/engine
+import core/engine/turn.{type Turn}
 import core/match.{Match}
-import core/ws_api
-import core/ws_api/ws_match
-import gleam/dynamic.{type Dynamic}
-import gleam/dynamic/decode
 import gleam/list
 import gleam/option
+import lib/server_event.{type ServerEvent}
 import lustre/effect
 import routes/match/model.{type Model, Model}
 import yuzu
 
-pub fn update_ws(model: Model, ws_message: ws_api.Message) {
-  case ws_message.path {
-    "match.turn_ended" -> turn_ended(model, ws_message.payload)
+pub fn on_server_event(model: Model, server_event: ServerEvent) {
+  case server_event {
+    server_event.MatchTurnEnded(match_id:, turn:) ->
+      match_turn_ended(model, match_id, turn)
     _ -> #(model, effect.none())
   }
 }
 
-fn turn_ended(model: Model, payload: Dynamic) {
-  use payload <- yuzu.ok(decode.run(payload, ws_match.turn_ended_decoder()), #(
-    model,
-    effect.none(),
-  ))
-
+fn match_turn_ended(model: Model, match_id: String, turn: Turn) {
   use engine <- yuzu.some(model.engine, #(model, effect.none()))
-  let engine = engine.commit_turn(engine, payload.turn)
+  let engine = engine.commit_turn(engine, turn)
 
   use match <- yuzu.some(model.match, #(model, effect.none()))
-  use <- yuzu.true(match.id == payload.match_id, #(model, effect.none()))
+  use <- yuzu.true(match.id == match_id, #(model, effect.none()))
 
   let match =
     match.engine_kernel.turns
-    |> list.prepend(payload.turn)
+    |> list.prepend(turn)
     |> fn(turns) { engine.Kernel(..match.engine_kernel, turns:) }
     |> fn(engine_kernel) { Match(..match, engine_kernel:) }
 

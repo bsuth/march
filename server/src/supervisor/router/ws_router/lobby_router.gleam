@@ -1,12 +1,13 @@
-import core/ws_api/ws_lobby
+import core/engine/board
+import core/engine/mode
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/erlang/process
 import ipc
+import lib/mist_utils
 import logging
 import mist
 import supervisor/router/ws_state.{type WebsocketState}
-import yuzu
 
 pub fn handler(
   state: WebsocketState,
@@ -17,13 +18,14 @@ pub fn handler(
   case path {
     "enter" -> enter(state, conn, payload)
     "exit" -> exit(state, conn, payload)
+    "set_board" -> set_board(state, conn, payload)
+    "set_doubles" -> set_doubles(state, conn, payload)
+    "set_hand_size" -> set_hand_size(state, conn, payload)
+    "set_mode" -> set_mode(state, conn, payload)
+    "set_player_ready" -> set_player_ready(state, conn, payload)
+    "set_player_user_id" -> set_player_user_id(state, conn, payload)
     "start" -> start(state, conn, payload)
     "terminate" -> terminate(state, conn, payload)
-    "update.board" -> update_board(state, conn, payload)
-    "update.doubles" -> update_doubles(state, conn, payload)
-    "update.hand_size" -> update_hand_size(state, conn, payload)
-    "update.mode" -> update_mode(state, conn, payload)
-    "update.player_user_id" -> update_player_user_id(state, conn, payload)
 
     _ -> {
       logging.log(logging.Error, "invalid ws path: lobby." <> path)
@@ -37,10 +39,7 @@ fn enter(
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use lobby_id <- yuzu.ok(
-    decode.run(payload, ws_lobby.enter_decoder()),
-    mist.continue(state),
-  )
+  use lobby_id <- mist_utils.use_decode(state, payload, decode.string)
 
   state.names.lobby_manager
   |> process.named_subject()
@@ -60,10 +59,7 @@ fn exit(
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use lobby_id <- yuzu.ok(
-    decode.run(payload, ws_lobby.exit_decoder()),
-    mist.continue(state),
-  )
+  use lobby_id <- mist_utils.use_decode(state, payload, decode.string)
 
   state.names.lobby_manager
   |> process.named_subject()
@@ -75,15 +71,152 @@ fn exit(
   mist.continue(state)
 }
 
+fn set_board(
+  state: WebsocketState,
+  _conn: mist.WebsocketConnection,
+  payload: Dynamic,
+) {
+  use #(lobby_id, board) <- mist_utils.use_decode(state, payload, {
+    use lobby_id <- decode.field("lobby_id", decode.string)
+    use board <- decode.field("board", board.decoder())
+    decode.success(#(lobby_id, board))
+  })
+
+  state.names.lobby_manager
+  |> process.named_subject()
+  |> process.send(ipc.LobbyManagerForward(
+    lobby_id:,
+    message: ipc.LobbyUpdateBoard(request_user_id: state.user.id, board:),
+  ))
+
+  mist.continue(state)
+}
+
+fn set_doubles(
+  state: WebsocketState,
+  _conn: mist.WebsocketConnection,
+  payload: Dynamic,
+) {
+  use #(lobby_id, doubles) <- mist_utils.use_decode(state, payload, {
+    use lobby_id <- decode.field("lobby_id", decode.string)
+    use doubles <- decode.field("doubles", decode.bool)
+    decode.success(#(lobby_id, doubles))
+  })
+
+  state.names.lobby_manager
+  |> process.named_subject()
+  |> process.send(ipc.LobbyManagerForward(
+    lobby_id:,
+    message: ipc.LobbyUpdateDoubles(request_user_id: state.user.id, doubles:),
+  ))
+
+  mist.continue(state)
+}
+
+fn set_hand_size(
+  state: WebsocketState,
+  _conn: mist.WebsocketConnection,
+  payload: Dynamic,
+) {
+  use #(lobby_id, hand_size) <- mist_utils.use_decode(state, payload, {
+    use lobby_id <- decode.field("lobby_id", decode.string)
+    use hand_size <- decode.field("hand_size", decode.int)
+    decode.success(#(lobby_id, hand_size))
+  })
+
+  state.names.lobby_manager
+  |> process.named_subject()
+  |> process.send(ipc.LobbyManagerForward(
+    lobby_id:,
+    message: ipc.LobbyUpdateHandSize(request_user_id: state.user.id, hand_size:),
+  ))
+
+  mist.continue(state)
+}
+
+fn set_mode(
+  state: WebsocketState,
+  _conn: mist.WebsocketConnection,
+  payload: Dynamic,
+) {
+  use #(lobby_id, mode) <- mist_utils.use_decode(state, payload, {
+    use lobby_id <- decode.field("lobby_id", decode.string)
+    use mode <- decode.field("mode", mode.decoder())
+    decode.success(#(lobby_id, mode))
+  })
+
+  state.names.lobby_manager
+  |> process.named_subject()
+  |> process.send(ipc.LobbyManagerForward(
+    lobby_id:,
+    message: ipc.LobbyUpdateMode(request_user_id: state.user.id, mode:),
+  ))
+
+  mist.continue(state)
+}
+
+fn set_player_ready(
+  state: WebsocketState,
+  _conn: mist.WebsocketConnection,
+  payload: Dynamic,
+) {
+  use #(lobby_id, user_id, ready) <- mist_utils.use_decode(state, payload, {
+    use lobby_id <- decode.field("lobby_id", decode.string)
+    use user_id <- decode.field("user_id", decode.string)
+    use ready <- decode.field("ready", decode.bool)
+    decode.success(#(lobby_id, user_id, ready))
+  })
+
+  state.names.lobby_manager
+  |> process.named_subject()
+  |> process.send(ipc.LobbyManagerForward(
+    lobby_id:,
+    message: ipc.LobbyUpdatePlayerReady(
+      request_user_id: state.user.id,
+      user_id:,
+      ready:,
+    ),
+  ))
+
+  mist.continue(state)
+}
+
+fn set_player_user_id(
+  state: WebsocketState,
+  _conn: mist.WebsocketConnection,
+  payload: Dynamic,
+) {
+  use #(lobby_id, player_index, user_id) <- mist_utils.use_decode(
+    state,
+    payload,
+    {
+      use lobby_id <- decode.field("lobby_id", decode.string)
+      use player_index <- decode.field("player_index", decode.int)
+      use user_id <- decode.field("user_id", decode.optional(decode.string))
+      decode.success(#(lobby_id, player_index, user_id))
+    },
+  )
+
+  state.names.lobby_manager
+  |> process.named_subject()
+  |> process.send(ipc.LobbyManagerForward(
+    lobby_id:,
+    message: ipc.LobbyUpdatePlayerUserId(
+      request_user_id: state.user.id,
+      player_index:,
+      user_id:,
+    ),
+  ))
+
+  mist.continue(state)
+}
+
 fn start(
   state: WebsocketState,
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use lobby_id <- yuzu.ok(
-    decode.run(payload, ws_lobby.start_decoder()),
-    mist.continue(state),
-  )
+  use lobby_id <- mist_utils.use_decode(state, payload, decode.string)
 
   state.names.lobby_manager
   |> process.named_subject()
@@ -100,132 +233,13 @@ fn terminate(
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use lobby_id <- yuzu.ok(
-    decode.run(payload, ws_lobby.terminate_decoder()),
-    mist.continue(state),
-  )
+  use lobby_id <- mist_utils.use_decode(state, payload, decode.string)
 
   state.names.lobby_manager
   |> process.named_subject()
   |> process.send(ipc.LobbyManagerForward(
     lobby_id:,
     message: ipc.LobbyTerminate(request_user_id: state.user.id),
-  ))
-
-  mist.continue(state)
-}
-
-fn update_board(
-  state: WebsocketState,
-  _conn: mist.WebsocketConnection,
-  payload: Dynamic,
-) {
-  use payload <- yuzu.ok(
-    decode.run(payload, ws_lobby.update_board_decoder()),
-    mist.continue(state),
-  )
-
-  state.names.lobby_manager
-  |> process.named_subject()
-  |> process.send(ipc.LobbyManagerForward(
-    lobby_id: payload.lobby_id,
-    message: ipc.LobbyUpdateBoard(
-      request_user_id: state.user.id,
-      board: payload.board,
-    ),
-  ))
-
-  mist.continue(state)
-}
-
-fn update_doubles(
-  state: WebsocketState,
-  _conn: mist.WebsocketConnection,
-  payload: Dynamic,
-) {
-  use payload <- yuzu.ok(
-    decode.run(payload, ws_lobby.update_doubles_decoder()),
-    mist.continue(state),
-  )
-
-  state.names.lobby_manager
-  |> process.named_subject()
-  |> process.send(ipc.LobbyManagerForward(
-    lobby_id: payload.lobby_id,
-    message: ipc.LobbyUpdateDoubles(
-      request_user_id: state.user.id,
-      doubles: payload.doubles,
-    ),
-  ))
-
-  mist.continue(state)
-}
-
-fn update_hand_size(
-  state: WebsocketState,
-  _conn: mist.WebsocketConnection,
-  payload: Dynamic,
-) {
-  use payload <- yuzu.ok(
-    decode.run(payload, ws_lobby.update_hand_size_decoder()),
-    mist.continue(state),
-  )
-
-  state.names.lobby_manager
-  |> process.named_subject()
-  |> process.send(ipc.LobbyManagerForward(
-    lobby_id: payload.lobby_id,
-    message: ipc.LobbyUpdateHandSize(
-      request_user_id: state.user.id,
-      hand_size: payload.hand_size,
-    ),
-  ))
-
-  mist.continue(state)
-}
-
-fn update_mode(
-  state: WebsocketState,
-  _conn: mist.WebsocketConnection,
-  payload: Dynamic,
-) {
-  use payload <- yuzu.ok(
-    decode.run(payload, ws_lobby.update_mode_decoder()),
-    mist.continue(state),
-  )
-
-  state.names.lobby_manager
-  |> process.named_subject()
-  |> process.send(ipc.LobbyManagerForward(
-    lobby_id: payload.lobby_id,
-    message: ipc.LobbyUpdateMode(
-      request_user_id: state.user.id,
-      mode: payload.mode,
-    ),
-  ))
-
-  mist.continue(state)
-}
-
-fn update_player_user_id(
-  state: WebsocketState,
-  _conn: mist.WebsocketConnection,
-  payload: Dynamic,
-) {
-  use payload <- yuzu.ok(
-    decode.run(payload, ws_lobby.update_player_user_id_decoder()),
-    mist.continue(state),
-  )
-
-  state.names.lobby_manager
-  |> process.named_subject()
-  |> process.send(ipc.LobbyManagerForward(
-    lobby_id: payload.lobby_id,
-    message: ipc.LobbyUpdatePlayerUserId(
-      request_user_id: state.user.id,
-      player_index: payload.player_index,
-      user_id: payload.user_id,
-    ),
   ))
 
   mist.continue(state)

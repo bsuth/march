@@ -1,6 +1,7 @@
 import blocks/board
 import components/button
 import components/header
+import core/engine/card_art
 import gleam/dict
 import gleam/option
 import lustre/attribute.{type Attribute}
@@ -63,6 +64,7 @@ fn hero_view(model: Model) {
         [
           board.view(
             board.Props(
+              card_arts: card_art.default(False),
               cell_attributes: dict.new(),
               flipped: False,
               on_cell_click: option.None,

@@ -9,6 +9,10 @@ pub type Trait {
   Mobius
 }
 
+// -----------------------------------------------------------------------------
+// Encoding / Decoding
+// -----------------------------------------------------------------------------
+
 pub fn to_string(trait: Trait) {
   case trait {
     Adjacent -> "adjacent"
@@ -41,4 +45,18 @@ pub fn decoder() {
       Error(_) -> decode.failure(Jump, "trait")
     }
   })
+}
+
+// -----------------------------------------------------------------------------
+// Lib
+// -----------------------------------------------------------------------------
+
+pub fn label(trait: Trait) {
+  case trait {
+    Adjacent -> "Adjacent"
+    AnyMarch -> "Backwards March"
+    Diagonal -> "Diagonal"
+    Jump -> "Jump"
+    Mobius -> "Mobius"
+  }
 }

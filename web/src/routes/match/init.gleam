@@ -1,8 +1,6 @@
 import core/match
-import core/ws_api/ws_match
-import gleam/json
 import gleam/option
-import lib/websocket
+import lib/wsapi
 import main/app.{type App}
 import routes/match/message
 import routes/match/model.{type Model, Model}
@@ -25,7 +23,5 @@ pub fn init(app: App, match_id: String) {
 }
 
 pub fn deinit(model: Model) {
-  ws_match.exit_json(model.match_id)
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.match_exit(model.app.ws, model.match_id)
 }

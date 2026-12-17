@@ -1,12 +1,12 @@
-import core/ws_api/ws_match
+import core/engine/turn
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/erlang/process
 import ipc
+import lib/mist_utils
 import logging
 import mist
 import supervisor/router/ws_state.{type WebsocketState}
-import yuzu
 
 pub fn handler(
   state: WebsocketState,
@@ -31,10 +31,7 @@ fn enter(
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use match_id <- yuzu.ok(
-    decode.run(payload, ws_match.enter_decoder()),
-    mist.continue(state),
-  )
+  use match_id <- mist_utils.use_decode(state, payload, decode.string)
 
   state.names.match_manager
   |> process.named_subject()
@@ -54,10 +51,7 @@ fn exit(
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use match_id <- yuzu.ok(
-    decode.run(payload, ws_match.exit_decoder()),
-    mist.continue(state),
-  )
+  use match_id <- mist_utils.use_decode(state, payload, decode.string)
 
   state.names.match_manager
   |> process.named_subject()
@@ -74,19 +68,17 @@ fn request_turn(
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use payload <- yuzu.ok(
-    decode.run(payload, ws_match.request_turn_decoder()),
-    mist.continue(state),
-  )
+  use #(match_id, turn_request) <- mist_utils.use_decode(state, payload, {
+    use match_id <- decode.field("match_id", decode.string)
+    use turn_request <- decode.field("turn_request", turn.request_decoder())
+    decode.success(#(match_id, turn_request))
+  })
 
   state.names.match_manager
   |> process.named_subject()
   |> process.send(ipc.MatchManagerForward(
-    match_id: payload.match_id,
-    message: ipc.MatchRequestTurn(
-      request_user_id: state.user.id,
-      turn_request: payload.turn_request,
-    ),
+    match_id:,
+    message: ipc.MatchRequestTurn(request_user_id: state.user.id, turn_request:),
   ))
 
   mist.continue(state)

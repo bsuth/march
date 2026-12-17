@@ -1,5 +1,6 @@
 import blocks/board
 import core/engine.{type Engine}
+import core/engine/card_art.{type CardArt}
 import core/engine/move
 import core/engine/player
 import core/engine/settings
@@ -125,6 +126,7 @@ fn update_unhover(_model: Model(message)) {
 
 pub type Props(message) {
   Props(
+    card_arts: List(CardArt),
     engine: Engine,
     flipped: Bool,
     highlights: Bool,
@@ -157,6 +159,7 @@ pub fn view(
 
   board.view(
     board.Props(
+      card_arts: props.card_arts,
       cell_attributes:,
       flipped: props.flipped,
       on_cell_click: option.Some(fn(click_index) {

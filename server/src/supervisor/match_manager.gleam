@@ -44,6 +44,8 @@ fn on_message(state: State, message: ipc.MatchManager) {
     ipc.MatchManagerDelete(match_id:) -> on_delete(state, match_id)
     ipc.MatchManagerForward(match_id:, message:) ->
       on_forward(state, match_id, message)
+    ipc.MatchManagerGet(match_id:, reply_subject:) ->
+      on_get(state, match_id, reply_subject)
     ipc.MatchManagerNew(reply_subject:, engine_settings:, player_user_ids:) ->
       on_new(state, reply_subject, engine_settings, player_user_ids)
   }
@@ -61,6 +63,15 @@ fn on_forward(state: State, match_id: String, match_message: ipc.Match) {
   )
 
   process.send(match_subject, match_message)
+  actor.continue(state)
+}
+
+fn on_get(
+  state: State,
+  match_id: String,
+  reply_subject: Subject(Result(Subject(ipc.Match), Nil)),
+) {
+  process.send(reply_subject, dict.get(state.matches, match_id))
   actor.continue(state)
 }
 

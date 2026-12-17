@@ -8,6 +8,10 @@ pub type CardArt {
   DefaultWhite
 }
 
+// -----------------------------------------------------------------------------
+// Encoding / Decoding
+// -----------------------------------------------------------------------------
+
 pub fn to_string(art: CardArt) {
   case art {
     DefaultBlack -> "default_black"
@@ -38,4 +42,24 @@ pub fn decoder() {
       Error(_) -> decode.failure(DefaultBlack, "card_art")
     }
   })
+}
+
+// -----------------------------------------------------------------------------
+// Lib
+// -----------------------------------------------------------------------------
+
+pub fn default(doubles: Bool) {
+  case doubles {
+    True -> [
+      DefaultBlack,
+      DefaultRed,
+      DefaultWhite,
+      DefaultBlue,
+    ]
+
+    False -> [
+      DefaultBlack,
+      DefaultWhite,
+    ]
+  }
 }

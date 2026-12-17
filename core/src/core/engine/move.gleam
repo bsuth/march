@@ -62,7 +62,7 @@ fn list_trait_source_indices(
     use source_card <- position.use_some(position, entry.0, False)
 
     settings.mode
-    |> mode.to_traits(source_card.face)
+    |> mode.traits(source_card.face)
     |> list.contains(entry.1)
   })
 }
@@ -111,7 +111,7 @@ fn list_trait_dest_indices(
   use source_card <- position.use_some(position, source_index, [])
 
   settings.mode
-  |> mode.to_traits(source_card.face)
+  |> mode.traits(source_card.face)
   |> list.flat_map(fn(trait) {
     case trait {
       trait.Adjacent ->
@@ -146,7 +146,7 @@ pub fn is_valid_march_direction(
 
   use <- yuzu.false_(
     settings.mode
-    |> mode.to_traits(source_card.face)
+    |> mode.traits(source_card.face)
     |> list.contains(trait.AnyMarch),
   )
 

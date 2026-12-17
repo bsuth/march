@@ -2,6 +2,7 @@ import blocks/game_board
 import blocks/tutorial
 import components/admonition
 import components/text_link
+import core/engine/card_art
 import gleam/list
 import gleam/option
 import lustre/element.{type Element}
@@ -109,6 +110,7 @@ fn chapter_king_march_view(model: Model) {
       tutorial.board_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,
@@ -146,6 +148,7 @@ fn chapter_queen_jump_view(model: Model) {
       tutorial.board_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,
@@ -180,6 +183,7 @@ fn chapter_jack_diagonal_view(model: Model) {
       tutorial.board_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,

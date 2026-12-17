@@ -8,7 +8,7 @@ pub fn view(
   children: List(Element(message)),
 ) {
   html.div([attribute.class("flex flex-col gap-1"), ..attrs], [
-    html.label([], [label]),
+    html.label([attribute.class("text-nowrap")], [label]),
     ..children
   ])
 }

@@ -5,7 +5,7 @@ import lustre/effect
 import main/app.{type App, App}
 import main/message.{type Message}
 import main/model.{type Model, Model}
-import main/update_ws.{update_ws}
+import main/on_server_event.{on_server_event}
 import routes
 import routes/home
 import routes/learn
@@ -75,7 +75,8 @@ pub fn update(model: Model, message: Message) {
     _, message.WebsocketClose -> websocket_close(model)
     _, message.WebsocketError -> websocket_error(model)
     _, message.WebsocketOpen -> websocket_open(model)
-    _, message.WebsocketMessage(ws_message) -> update_ws(model, ws_message)
+    _, message.WebsocketMessage(ws_message) ->
+      on_server_event(model, ws_message)
 
     _, _ -> {
       // TODO: log error

@@ -1,4 +1,4 @@
-import core/ws_api
+import lib/server_event.{type ServerEvent}
 import lustre/effect
 import lustre/element
 import main/app.{type App}
@@ -9,12 +9,13 @@ import routes/learn_marching/message.{type Message as RouteMessage}
 import routes/learn_marching/model.{
   type Model as RouteModel, Model as RouteModel,
 }
+import routes/learn_marching/on_server_event
 import routes/learn_marching/update
-import routes/learn_marching/update_ws
 import routes/learn_marching/view
 
 pub fn init(app: App) {
   let #(route_model, route_effect) = init.init(app)
+
   #(
     main_model.LearnMarching(route_model),
     effect.map(route_effect, main_message.LearnMarching),
@@ -27,23 +28,25 @@ pub fn deinit(route_model: RouteModel) {
 
 pub fn update(route_model: RouteModel, route_message: RouteMessage) {
   let #(route_model, route_effect) = update.update(route_model, route_message)
+
   #(
     main_model.LearnMarching(route_model),
     effect.map(route_effect, main_message.LearnMarching),
   )
 }
 
-pub fn update_ws(route_model: RouteModel, ws_message: ws_api.Message) {
+pub fn on_server_event(route_model: RouteModel, server_event: ServerEvent) {
   let #(route_model, route_effect) =
-    update_ws.update_ws(route_model, ws_message)
+    on_server_event.on_server_event(route_model, server_event)
+
   #(
     main_model.LearnMarching(route_model),
     effect.map(route_effect, main_message.LearnMarching),
   )
 }
 
-pub fn update_app(route_model: RouteModel, app: App) {
-  RouteModel(..route_model, app:)
+pub fn update_app(_route_model: RouteModel, app: App) {
+  RouteModel(app:)
 }
 
 pub fn view(route_model: RouteModel) {

@@ -1,5 +1,5 @@
 import blocks/card
-import core/engine/card_art
+import core/engine/card_art.{type CardArt}
 import core/engine/position.{type Position}
 import core/engine/settings.{type Settings}
 import core/util
@@ -15,6 +15,7 @@ import lustre/event
 
 pub type Props(message) {
   Props(
+    card_arts: List(CardArt),
     cell_attributes: Dict(Int, List(Attribute(message))),
     flipped: Bool,
     on_cell_click: Option(fn(Int) -> message),
@@ -30,7 +31,7 @@ pub fn view(props: Props(message), attrs: List(Attribute(message))) {
 
   html.div(
     [
-      attribute.class("grid gap-2 select-none"),
+      attribute.class("min-w-0 min-h-0 grid gap-2 select-none"),
       attribute.style(
         "grid-template-columns",
         "repeat(" <> int.to_string(width) <> ", 1fr)",
@@ -38,6 +39,10 @@ pub fn view(props: Props(message), attrs: List(Attribute(message))) {
       attribute.style(
         "grid-template-rows",
         "repeat(" <> int.to_string(height) <> ", 1fr)",
+      ),
+      attribute.style(
+        "aspect-ratio",
+        int.to_string(5 * width) <> "/" <> int.to_string(7 * height),
       ),
       case props.flipped {
         True -> attribute.none()
@@ -72,7 +77,6 @@ fn cell_view(props: Props(message), cell_index: Int) {
 
   let attrs = [
     attribute.class("bg-(--march-300)"),
-    attribute.style("aspect-ratio", "5 / 7"),
     case props.on_cell_click {
       option.Some(on_cell_click) -> event.on_click(on_cell_click(cell_index))
       option.None -> attribute.none()
@@ -89,7 +93,7 @@ fn cell_view(props: Props(message), cell_index: Int) {
       card.view(
         card.Props(
           variant: card.Front(position_card.face, position_card.suit),
-          card_art: props.settings.card_arts
+          card_art: props.card_arts
             |> util.get_list_index(position_card.player_index)
             |> result.unwrap(card_art.DefaultBlack),
         ),
@@ -100,7 +104,7 @@ fn cell_view(props: Props(message), cell_index: Int) {
       card.view(
         card.Props(
           variant: card.Base,
-          card_art: props.settings.card_arts
+          card_art: props.card_arts
             |> util.get_list_index(base_cell_player_index)
             |> result.unwrap(card_art.DefaultBlack),
         ),

@@ -1,14 +1,16 @@
 import components/copy_button
+import components/multi_select
+import components/single_select
 import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/settings.{Settings as EngineSettings}
+import core/engine/trait.{type Trait}
 import core/lobby.{type Lobby, Lobby}
-import core/ws_api/ws_lobby
-import gleam/json
 import gleam/option.{type Option}
-import lib/websocket
+import lib/wsapi
 import lustre/effect
 import routes/lobby/message.{type Message}
+import routes/lobby/mode_preset.{type ModePreset}
 import routes/lobby/model.{type Model, Model}
 import rsvp
 import yuzu
@@ -17,18 +19,39 @@ pub fn update(model: Model, message: Message) {
   case message {
     message.ApiLobbyGetResponse(response) ->
       api_lobby_get_response(model, response)
-    message.OnDoublesUpdate(doubles) -> on_doubles_update(model, doubles)
+    message.OnBoardHeightSelectMessage(message) ->
+      on_board_height_select_message(model, message)
+    message.OnBoardWidthSelectMessage(message) ->
+      on_board_width_select_message(model, message)
+    message.OnHandSizeSelectMessage(message) ->
+      on_hand_size_select_message(model, message)
+    message.OnModePresetSelectMessage(message) ->
+      on_mode_preset_select_message(model, message)
+    message.OnModeJackSelectMessage(message) ->
+      on_mode_jack_select_message(model, message)
+    message.OnModeQueenSelectMessage(message) ->
+      on_mode_queen_select_message(model, message)
+    message.OnModeKingSelectMessage(message) ->
+      on_mode_king_select_message(model, message)
+    message.OnModeAceSelectMessage(message) ->
+      on_mode_ace_select_message(model, message)
+    message.OnP1SelectMessage(message) -> on_p1_select_message(model, message)
+    message.OnP2SelectMessage(message) -> on_p2_select_message(model, message)
+    message.OnP3SelectMessage(message) -> on_p3_select_message(model, message)
+    message.OnP4SelectMessage(message) -> on_p4_select_message(model, message)
     message.OnUrlCopyButtonMessage(message) ->
       on_url_copy_button_message(model, message)
-    message.UserChangedBoard(board) -> user_changed_board(model, board)
-    message.UserChangedDoubles(doubles) -> user_changed_doubles(model, doubles)
-    message.UserChangedHandSize(hand_size) ->
-      user_changed_hand_size(model, hand_size)
-    message.UserChangedPlayerUserId(player_index, user_id) ->
-      user_changed_player_user_id(model, player_index, user_id)
-    message.UserChangedMode(mode) -> user_changed_mode(model, mode)
-    message.UserStartedGame -> user_started_game(model)
-    message.UserTerminatedLobby -> user_terminated_lobby(model)
+    message.SetPlayerReady(user_id, ready) ->
+      set_player_ready(model, user_id, ready)
+    message.SetBoard(board) -> set_board(model, board)
+    message.SetHandSize(hand_size) -> set_hand_size(model, hand_size)
+    message.SetPlayerUserId(player_index, user_id) ->
+      set_player_user_id(model, player_index, user_id)
+    message.SetMode(mode) -> set_mode(model, mode)
+    message.SetModePreset(mode_preset) -> set_mode_preset(model, mode_preset)
+    message.StartGame -> start_game(model)
+    message.TerminateLobby -> terminate_lobby(model)
+    message.ToggleDoubles -> toggle_doubles(model)
   }
 }
 
@@ -36,32 +59,146 @@ fn api_lobby_get_response(
   model: Model,
   response: Result(Lobby, rsvp.Error(String)),
 ) {
+  // Make sure we aren't already in another lobby by the time a (possibly late)
+  // response arrives!
+  use <- yuzu.true(option.is_none(model.lobby), #(model, effect.none()))
+
   use lobby <- yuzu.ok(response, #(
     Model(..model, lobby: option.None, lobby_loading: False),
     effect.none(),
   ))
 
-  ws_lobby.enter_json(lobby.id)
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.lobby_enter(model.app.ws, lobby.id)
 
   #(
-    Model(..model, lobby: option.Some(lobby), lobby_loading: False),
+    Model(
+      ..model,
+      lobby: option.Some(lobby),
+      lobby_loading: False,
+      mode_preset: mode_preset.from_mode(lobby.engine_settings.mode),
+    ),
     effect.none(),
   )
 }
 
-fn on_doubles_update(model: Model, doubles: Bool) {
-  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
+fn on_board_height_select_message(
+  model: Model,
+  message: single_select.Message(Message, Int),
+) {
+  let #(board_height_select_model, board_height_select_effect) =
+    single_select.update(model.board_height_select_model, message)
 
-  ws_lobby.UpdateDoublesPayload(model.lobby_id, doubles)
-  |> ws_lobby.update_doubles_json()
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  #(Model(..model, board_height_select_model:), board_height_select_effect)
+}
 
-  let lobby = lobby.set_doubles(lobby, doubles)
+fn on_board_width_select_message(
+  model: Model,
+  message: single_select.Message(Message, Int),
+) {
+  let #(board_width_select_model, board_width_select_effect) =
+    single_select.update(model.board_width_select_model, message)
 
-  #(Model(..model, lobby: option.Some(lobby)), effect.none())
+  #(Model(..model, board_width_select_model:), board_width_select_effect)
+}
+
+fn on_hand_size_select_message(
+  model: Model,
+  message: single_select.Message(Message, Int),
+) {
+  let #(hand_size_select_model, hand_size_select_effect) =
+    single_select.update(model.hand_size_select_model, message)
+
+  #(Model(..model, hand_size_select_model:), hand_size_select_effect)
+}
+
+fn on_mode_preset_select_message(
+  model: Model,
+  message: single_select.Message(Message, ModePreset),
+) {
+  let #(mode_preset_select_model, mode_preset_select_effect) =
+    single_select.update(model.mode_preset_select_model, message)
+
+  #(Model(..model, mode_preset_select_model:), mode_preset_select_effect)
+}
+
+fn on_mode_jack_select_message(
+  model: Model,
+  message: multi_select.Message(Message, Trait),
+) {
+  let #(mode_jack_select_model, mode_jack_select_effect) =
+    multi_select.update(model.mode_jack_select_model, message)
+
+  #(Model(..model, mode_jack_select_model:), mode_jack_select_effect)
+}
+
+fn on_mode_queen_select_message(
+  model: Model,
+  message: multi_select.Message(Message, Trait),
+) {
+  let #(mode_queen_select_model, mode_queen_select_effect) =
+    multi_select.update(model.mode_queen_select_model, message)
+
+  #(Model(..model, mode_queen_select_model:), mode_queen_select_effect)
+}
+
+fn on_mode_king_select_message(
+  model: Model,
+  message: multi_select.Message(Message, Trait),
+) {
+  let #(mode_king_select_model, mode_king_select_effect) =
+    multi_select.update(model.mode_king_select_model, message)
+
+  #(Model(..model, mode_king_select_model:), mode_king_select_effect)
+}
+
+fn on_mode_ace_select_message(
+  model: Model,
+  message: multi_select.Message(Message, Trait),
+) {
+  let #(mode_ace_select_model, mode_ace_select_effect) =
+    multi_select.update(model.mode_ace_select_model, message)
+
+  #(Model(..model, mode_ace_select_model:), mode_ace_select_effect)
+}
+
+fn on_p1_select_message(
+  model: Model,
+  message: single_select.Message(Message, Option(String)),
+) {
+  let #(p1_select_model, p1_select_effect) =
+    single_select.update(model.p1_select_model, message)
+
+  #(Model(..model, p1_select_model:), p1_select_effect)
+}
+
+fn on_p2_select_message(
+  model: Model,
+  message: single_select.Message(Message, Option(String)),
+) {
+  let #(p2_select_model, p2_select_effect) =
+    single_select.update(model.p2_select_model, message)
+
+  #(Model(..model, p2_select_model:), p2_select_effect)
+}
+
+fn on_p3_select_message(
+  model: Model,
+  message: single_select.Message(Message, Option(String)),
+) {
+  let #(p3_select_model, p3_select_effect) =
+    single_select.update(model.p3_select_model, message)
+
+  #(Model(..model, p3_select_model:), p3_select_effect)
+}
+
+fn on_p4_select_message(
+  model: Model,
+  message: single_select.Message(Message, Option(String)),
+) {
+  let #(p4_select_model, p4_select_effect) =
+    single_select.update(model.p4_select_model, message)
+
+  #(Model(..model, p4_select_model:), p4_select_effect)
 }
 
 fn on_url_copy_button_message(
@@ -74,13 +211,23 @@ fn on_url_copy_button_message(
   #(Model(..model, url_copy_button_model:), url_copy_button_effect)
 }
 
-fn user_changed_board(model: Model, board: Board) {
+fn set_player_ready(model: Model, user_id: String, ready: Bool) {
   use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
 
-  ws_lobby.UpdateBoardPayload(model.lobby_id, board)
-  |> ws_lobby.update_board_json()
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  use lobby <- yuzu.ok(lobby.set_player_ready(lobby, user_id, ready), #(
+    model,
+    effect.none(),
+  ))
+
+  wsapi.lobby_set_player_ready(model.app.ws, lobby.id, user_id, ready)
+
+  #(Model(..model, lobby: option.Some(lobby)), effect.none())
+}
+
+fn set_board(model: Model, board: Board) {
+  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
+
+  wsapi.lobby_set_board(model.app.ws, lobby.id, board)
 
   let doubles = case board.height < 2 {
     True -> False
@@ -93,26 +240,10 @@ fn user_changed_board(model: Model, board: Board) {
   #(Model(..model, lobby: option.Some(lobby)), effect.none())
 }
 
-fn user_changed_doubles(model: Model, doubles: Bool) {
+fn set_hand_size(model: Model, hand_size: Int) {
   use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
 
-  ws_lobby.UpdateDoublesPayload(model.lobby_id, doubles)
-  |> ws_lobby.update_doubles_json()
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
-
-  let lobby = lobby.set_doubles(lobby, doubles)
-
-  #(Model(..model, lobby: option.Some(lobby)), effect.none())
-}
-
-fn user_changed_hand_size(model: Model, hand_size: Int) {
-  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
-
-  ws_lobby.UpdateHandSizePayload(model.lobby_id, hand_size)
-  |> ws_lobby.update_hand_size_json()
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.lobby_set_hand_size(model.app.ws, lobby.id, hand_size)
 
   let engine_settings = EngineSettings(..lobby.engine_settings, hand_size:)
   let lobby = Lobby(..lobby, engine_settings:)
@@ -120,13 +251,10 @@ fn user_changed_hand_size(model: Model, hand_size: Int) {
   #(Model(..model, lobby: option.Some(lobby)), effect.none())
 }
 
-fn user_changed_mode(model: Model, mode: Mode) {
+fn set_mode(model: Model, mode: Mode) {
   use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
 
-  ws_lobby.UpdateModePayload(model.lobby_id, mode)
-  |> ws_lobby.update_mode_json()
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.lobby_set_mode(model.app.ws, lobby.id, mode)
 
   let engine_settings = EngineSettings(..lobby.engine_settings, mode:)
   let lobby = Lobby(..lobby, engine_settings:)
@@ -134,7 +262,24 @@ fn user_changed_mode(model: Model, mode: Mode) {
   #(Model(..model, lobby: option.Some(lobby)), effect.none())
 }
 
-fn user_changed_player_user_id(
+fn set_mode_preset(model: Model, mode_preset: ModePreset) {
+  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
+
+  let mode = case mode_preset {
+    mode_preset.Classic -> mode.classic()
+    mode_preset.Standard -> mode.standard()
+    _ -> lobby.engine_settings.mode
+  }
+
+  wsapi.lobby_set_mode(model.app.ws, lobby.id, mode)
+
+  let engine_settings = EngineSettings(..lobby.engine_settings, mode:)
+  let lobby = Lobby(..lobby, engine_settings:)
+
+  #(Model(..model, lobby: option.Some(lobby), mode_preset:), effect.none())
+}
+
+fn set_player_user_id(
   model: Model,
   player_index: Int,
   user_id: Option(String),
@@ -146,30 +291,37 @@ fn user_changed_player_user_id(
     #(model, effect.none()),
   )
 
-  ws_lobby.UpdatePlayerUserIdPayload(model.lobby_id, player_index, user_id)
-  |> ws_lobby.update_player_user_id_json()
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.lobby_set_player_user_id(model.app.ws, lobby.id, player_index, user_id)
 
   #(Model(..model, lobby: option.Some(lobby)), effect.none())
 }
 
-fn user_started_game(model: Model) {
+fn start_game(model: Model) {
   use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
 
-  ws_lobby.start_json(lobby.id)
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.lobby_start(model.app.ws, lobby.id)
 
   #(model, effect.none())
 }
 
-fn user_terminated_lobby(model: Model) {
+fn terminate_lobby(model: Model) {
   use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
 
-  ws_lobby.terminate_json(lobby.id)
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.lobby_terminate(model.app.ws, lobby.id)
 
   #(model, effect.none())
+}
+
+fn toggle_doubles(model: Model) {
+  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
+
+  wsapi.lobby_set_doubles(
+    model.app.ws,
+    lobby.id,
+    !lobby.engine_settings.doubles,
+  )
+
+  let lobby = lobby.set_doubles(lobby, !lobby.engine_settings.doubles)
+
+  #(Model(..model, lobby: option.Some(lobby)), effect.none())
 }

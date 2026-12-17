@@ -1,4 +1,5 @@
 import blocks/game_table
+import core/engine/card_art
 import core/match.{type Match}
 import gleam/list
 import gleam/option
@@ -56,6 +57,7 @@ pub fn match_game_table_view(model: Model, match: Match) {
   game_table.view(
     game_table_model,
     game_table.Props(
+      card_arts: card_art.default(engine.kernel.settings.doubles),
       engine:,
       flipped:,
       on_internal: message.OnGameTableMessage,

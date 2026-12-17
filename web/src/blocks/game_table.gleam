@@ -4,7 +4,7 @@ import blocks/player_hand
 import components/button
 import core/engine.{type Engine}
 import core/engine/card.{type Card}
-import core/engine/card_art
+import core/engine/card_art.{type CardArt}
 import core/engine/player
 import core/engine/settings
 import core/engine/turn
@@ -145,6 +145,7 @@ fn update_undo(model: Model(message), props: Props(message)) {
 
 pub type Props(message) {
   Props(
+    card_arts: List(CardArt),
     engine: Engine,
     flipped: Bool,
     on_internal: fn(Message(message)) -> message,
@@ -173,6 +174,10 @@ pub fn view(
         [
           attribute.class("max-w-2xl flex-2"),
           attribute.class("flex flex-col justify-center items-center gap-8"),
+          case props.flipped {
+            True -> attribute.class("flex-col-reverse")
+            False -> attribute.none()
+          },
         ],
         [
           player_hand_view(model, props, case engine.kernel.settings.doubles {
@@ -192,6 +197,7 @@ pub fn view(
               game_board.view(
                 model.game_board_model,
                 game_board.Props(
+                  card_arts: props.card_arts,
                   engine:,
                   flipped: props.flipped,
                   highlights: option.is_none(model.preview_engine),
@@ -293,7 +299,7 @@ fn player_hand_view(
 
   player_hand.view(
     player_hand.Props(
-      card_art: props.engine.kernel.settings.card_arts
+      card_art: props.card_arts
         |> util.get_list_index(player_index)
         |> result.unwrap(card_art.DefaultBlack),
       deployed: case can_deploy {

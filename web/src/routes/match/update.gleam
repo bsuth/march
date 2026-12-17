@@ -3,10 +3,8 @@ import blocks/game_table
 import core/engine
 import core/engine/turn
 import core/match.{type Match}
-import core/ws_api/ws_match
-import gleam/json
 import gleam/option
-import lib/websocket
+import lib/wsapi
 import lustre/effect
 import routes/match/message.{type Message}
 import routes/match/model.{type Model, Model}
@@ -19,7 +17,6 @@ pub fn update(model: Model, message: Message) {
       api_match_get_response(model, response)
     message.EndGameTableTurn -> end_game_table_turn(model)
     message.OnGameTableMessage(message) -> on_game_table_message(model, message)
-    message.UserEndedTurn(turn_request) -> user_ended_turn(model, turn_request)
   }
 }
 
@@ -32,9 +29,7 @@ fn api_match_get_response(
     effect.none(),
   ))
 
-  ws_match.enter_json(match.id)
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  wsapi.match_enter(model.app.ws, model.match_id)
 
   let engine = engine.new(match.engine_kernel)
 
@@ -64,12 +59,11 @@ fn end_game_table_turn(model: Model) {
     effect.none(),
   ))
 
-  ws_match.request_turn_json(ws_match.RequestTurnPayload(
+  wsapi.match_request_turn(
+    model.app.ws,
     model.match_id,
     game_table_model.turn_request,
-  ))
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
+  )
 
   #(model, effect.none())
 }
@@ -87,15 +81,4 @@ fn on_game_table_message(model: Model, message: game_table.Message(Message)) {
     Model(..model, game_table_model: option.Some(game_table_model)),
     game_table_effect,
   )
-}
-
-fn user_ended_turn(model: Model, turn_request: turn.Request) {
-  ws_match.request_turn_json(ws_match.RequestTurnPayload(
-    model.match_id,
-    turn_request,
-  ))
-  |> json.to_string()
-  |> websocket.send(model.app.ws, _)
-
-  #(model, effect.none())
 }

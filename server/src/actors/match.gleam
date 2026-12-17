@@ -4,12 +4,12 @@ import core/engine/turn
 import core/match.{type Match, Match}
 import core/user.{type User}
 import core/util
-import core/ws_api/ws_match
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
 import gleam/json.{type Json}
 import gleam/otp/actor
 import ipc
+import lib/wsapi
 import names.{type Names}
 import yuzu
 
@@ -105,10 +105,7 @@ fn on_enter(
       MatchActorUserMeta(subject: enter_user_subject, monitor:),
     )
 
-  // TODO
-  // ws_lobby.EnteredPayload(state.lobby.id, enter_user)
-  // |> ws_lobby.entered_json()
-  // |> broadcast_json(meta, _)
+  // TODO: broadcast enter
   broadcast_json(meta, json.null())
 
   let selector =
@@ -129,10 +126,7 @@ fn on_exit(state: MatchActor, exit_user_id: String) {
 
   let meta = dict.delete(state.meta, exit_user_id)
 
-  // TODO
-  // ws_lobby.ExitedPayload(state.lobby.id, exit_user_id)
-  // |> ws_lobby.exited_json()
-  // |> broadcast_json(meta, _)
+  // TODO: broadcast exit
   broadcast_json(meta, json.null())
 
   let selector =
@@ -173,14 +167,14 @@ fn on_request_turn(
   let assert [turn, ..] = engine.kernel.turns
 
   dict.each(state.meta, fn(user_id, user_meta) {
-    case user_id == request_user_id {
-      True -> turn
-      False -> turn.to_observed(turn)
-    }
-    |> ws_match.TurnEndedPayload(state.match.id, _)
-    |> ws_match.turn_ended_json()
-    |> ipc.WebsocketJson()
-    |> process.send(user_meta.subject, _)
+    wsapi.match_turn_ended(
+      [user_meta.subject],
+      state.match.id,
+      case user_id == request_user_id {
+        True -> turn
+        False -> turn.to_observed(turn)
+      },
+    )
   })
 
   let match = Match(..state.match, engine_kernel: engine.kernel)

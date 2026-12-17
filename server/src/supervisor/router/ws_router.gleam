@@ -1,10 +1,10 @@
 import core/user.{type User}
-import core/ws_api
 import gleam/erlang/process
 import gleam/json
 import gleam/option
 import glisten/socket
 import ipc
+import lib/wsapi
 import logging
 import mist
 import names.{type Names}
@@ -56,14 +56,14 @@ fn text_handler(
 ) {
   logging.log(logging.Info, "WS " <> text)
 
-  case json.parse(text, ws_api.decoder()) {
-    Ok(ws_api.Message("lobby." <> subpath, payload)) ->
+  case json.parse(text, wsapi.decoder()) {
+    Ok(#("lobby." <> subpath, payload)) ->
       lobby_router.handler(state, conn, subpath, payload)
 
-    Ok(ws_api.Message("match." <> subpath, payload)) ->
+    Ok(#("match." <> subpath, payload)) ->
       match_router.handler(state, conn, subpath, payload)
 
-    Ok(ws_api.Message("matchmaking." <> subpath, payload)) ->
+    Ok(#("matchmaking." <> subpath, payload)) ->
       matchmaking_router.handler(state, conn, subpath, payload)
 
     _ -> {

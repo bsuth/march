@@ -140,6 +140,7 @@ fn chapter_board_view(model: Model) {
       html.div([attribute.class("aspect-5/7")], [
         board.view(
           board.Props(
+            card_arts: card_art.default(False),
             cell_attributes: dict.new(),
             flipped: False,
             on_cell_click: option.None,
@@ -214,6 +215,7 @@ fn chapter_deploying_view(model: Model) {
       tutorial.board_hand_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,
@@ -263,6 +265,7 @@ fn chapter_leading_view(model: Model) {
       tutorial.board_hand_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,
@@ -326,6 +329,7 @@ fn chapter_marching_view(model: Model) {
       tutorial.board_hand_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,
@@ -368,6 +372,7 @@ fn chapter_turn_recap_view(model: Model) {
       tutorial.board_hand_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,
@@ -461,6 +466,7 @@ fn chapter_capturing_practice_view(model: Model) {
       tutorial.board_view(
         model.game_board_model,
         game_board.Props(
+          card_arts: card_art.default(False),
           engine: model.turn_request_engine,
           flipped: False,
           highlights: True,
@@ -491,6 +497,7 @@ fn chapter_winning_view(model: Model) {
       html.div([attribute.class("aspect-5/7")], [
         board.view(
           board.Props(
+            card_arts: card_art.default(False),
             cell_attributes: dict.new(),
             flipped: False,
             on_cell_click: option.None,
@@ -547,6 +554,7 @@ fn chapter_yielding_view(model: Model) {
       html.div([attribute.class("aspect-5/7")], [
         board.view(
           board.Props(
+            card_arts: card_art.default(False),
             cell_attributes: dict.new(),
             flipped: False,
             on_cell_click: option.None,

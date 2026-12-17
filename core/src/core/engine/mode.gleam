@@ -1,59 +1,66 @@
 import core/engine/face.{type Face}
-import core/engine/trait
+import core/engine/trait.{type Trait}
 import gleam/dynamic/decode
 import gleam/json
 
 pub type Mode {
-  AnyMarch
-  Classic
-  Standard
+  Mode(
+    jack: List(Trait),
+    queen: List(Trait),
+    king: List(Trait),
+    ace: List(Trait),
+  )
 }
 
 // -----------------------------------------------------------------------------
 // Encoding / Decoding
 // -----------------------------------------------------------------------------
 
-pub fn to_string(mode: Mode) {
-  case mode {
-    AnyMarch -> "any_march"
-    Classic -> "classic"
-    Standard -> "standard"
-  }
-}
-
-pub fn from_string(mode_string: String) {
-  case mode_string {
-    "any_march" -> Ok(AnyMarch)
-    "classic" -> Ok(Classic)
-    "standard" -> Ok(Standard)
-    _ -> Error(Nil)
-  }
-}
-
-pub fn json(mode) {
-  mode |> to_string() |> json.string()
+pub fn json(mode: Mode) {
+  json.object([
+    #("jack", json.array(mode.jack, trait.json)),
+    #("queen", json.array(mode.queen, trait.json)),
+    #("king", json.array(mode.king, trait.json)),
+    #("ace", json.array(mode.ace, trait.json)),
+  ])
 }
 
 pub fn decoder() {
-  decode.then(decode.string, fn(mode_string) {
-    case from_string(mode_string) {
-      Ok(mode) -> decode.success(mode)
-      Error(_) -> decode.failure(Classic, "mode")
-    }
-  })
+  let trait_decoder = trait.decoder()
+  use jack <- decode.field("jack", decode.list(trait_decoder))
+  use queen <- decode.field("queen", decode.list(trait_decoder))
+  use king <- decode.field("king", decode.list(trait_decoder))
+  use ace <- decode.field("ace", decode.list(trait_decoder))
+  decode.success(Mode(jack:, queen:, king:, ace:))
 }
 
 // -----------------------------------------------------------------------------
-// Presets
+// Lib
 // -----------------------------------------------------------------------------
 
-pub fn to_traits(mode: Mode, face: Face) {
-  case mode, face {
-    AnyMarch, _ -> [trait.Adjacent, trait.AnyMarch]
-    Classic, _ -> [trait.Adjacent]
-    Standard, face.Jack -> [trait.Adjacent, trait.Diagonal]
-    Standard, face.Queen -> [trait.Adjacent, trait.Jump]
-    Standard, face.King -> [trait.Adjacent, trait.AnyMarch]
-    Standard, face.Ace -> [trait.Adjacent]
+pub fn classic() {
+  Mode(
+    jack: [trait.Adjacent],
+    queen: [trait.Adjacent],
+    king: [trait.Adjacent],
+    ace: [trait.Adjacent],
+  )
+}
+
+pub fn standard() {
+  Mode(
+    jack: [trait.Adjacent, trait.Diagonal],
+    queen: [trait.Adjacent, trait.Jump],
+    king: [trait.Adjacent, trait.AnyMarch],
+    ace: [trait.Adjacent],
+  )
+}
+
+pub fn traits(mode: Mode, face: Face) {
+  case face {
+    face.Jack -> mode.jack
+    face.Queen -> mode.queen
+    face.King -> mode.king
+    face.Ace -> mode.ace
   }
 }

@@ -1,4 +1,4 @@
-import core/ws_api
+import lib/server_event.{type ServerEvent}
 import lustre/effect
 import lustre/element
 import main/app.{type App}
@@ -7,8 +7,8 @@ import main/model as main_model
 import routes/playground/init
 import routes/playground/message.{type Message as RouteMessage}
 import routes/playground/model.{type Model as RouteModel, Model as RouteModel}
+import routes/playground/on_server_event
 import routes/playground/update
-import routes/playground/update_ws
 import routes/playground/view
 
 pub fn init(app: App) {
@@ -33,9 +33,9 @@ pub fn update(route_model: RouteModel, route_message: RouteMessage) {
   )
 }
 
-pub fn update_ws(route_model: RouteModel, ws_message: ws_api.Message) {
+pub fn on_server_event(route_model: RouteModel, server_event: ServerEvent) {
   let #(route_model, route_effect) =
-    update_ws.update_ws(route_model, ws_message)
+    on_server_event.on_server_event(route_model, server_event)
 
   #(
     main_model.Playground(route_model),
