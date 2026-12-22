@@ -1,4 +1,8 @@
+import gleam/dynamic.{type Dynamic}
 import gleam/javascript/promise.{type Promise}
+
+@external(javascript, "./js.js", "focus_left_container")
+pub fn focus_left_container(event: Dynamic) -> Bool
 
 @external(javascript, "./js.js", "navigator_clipboard_write_text")
 pub fn navigator_clipboard_write_text(text: String) -> Promise(Nil)

@@ -12,6 +12,7 @@ import core/engine/mode.{Mode}
 import core/engine/trait
 import core/lobby.{type Lobby}
 import core/user.{type User}
+import gleam/dynamic/decode
 import gleam/int
 import gleam/list
 import gleam/option.{type Option}
@@ -161,7 +162,14 @@ fn lobby_name_edit_view(edit_name: String) {
         attribute.value(edit_name),
         attribute.maxlength(lobby.name_max_length),
         event.on_input(message.EditNameSet),
-        event.on_keypress(message.EditNameKeypress),
+        event.on("keydown", {
+          use key <- decode.then(decode.at(["key"], decode.string))
+
+          case key {
+            "Enter" -> decode.success(message.EditNameConfirm)
+            _ -> decode.failure(message.EditNameConfirm, "")
+          }
+        }),
       ]),
       icon_button.view(
         [

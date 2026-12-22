@@ -21,7 +21,6 @@ pub fn update(model: Model, message: Message) {
       api_lobby_get_response(model, response)
     message.EditNameCancel -> edit_name_cancel(model)
     message.EditNameConfirm -> edit_name_confirm(model)
-    message.EditNameKeypress(key) -> edit_name_keypress(model, key)
     message.EditNameSet(edit_name) -> edit_name_set(model, edit_name)
     message.EditNameStart -> edit_name_start(model)
     message.OnBoardHeightSelectMessage(message) ->
@@ -102,13 +101,6 @@ fn edit_name_confirm(model: Model) {
     Model(..model, edit_name: option.None, lobby: option.Some(lobby)),
     effect.none(),
   )
-}
-
-fn edit_name_keypress(model: Model, key: String) {
-  #(model, case key {
-    "Enter" -> effect.from(fn(dispatch) { dispatch(message.EditNameConfirm) })
-    _ -> effect.none()
-  })
 }
 
 fn edit_name_set(model: Model, edit_name: String) {

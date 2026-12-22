@@ -1,3 +1,10 @@
+export function focus_left_container(event) {
+  return (
+    !event.relatedTarget ||
+    !event.currentTarget.contains(event.relatedTarget)
+  );
+}
+
 export function navigator_clipboard_write_text(text) {
   return navigator.clipboard.writeText(text);
 }

@@ -1,5 +1,6 @@
 import gleam/dynamic/decode
 import gleam/list
+import lib/js
 import lustre/attribute.{type Attribute}
 import lustre/effect
 import lustre/element/html
@@ -59,8 +60,15 @@ pub fn view(
   html.div(
     [
       attribute.class("relative select-none"),
-      attribute.tabindex(0),
-      event.on("blur", Close |> props.on_internal() |> decode.success()),
+      event.on(
+        "focusout",
+        decode.then(decode.dynamic, fn(event) {
+          case js.focus_left_container(event) {
+            True -> Close |> props.on_internal() |> decode.success()
+            False -> Close |> props.on_internal() |> decode.failure("")
+          }
+        }),
+      ),
       ..attrs
     ],
     [
@@ -74,9 +82,19 @@ pub fn view(
             Ok(option) -> attribute.title(option.1)
             _ -> attribute.none()
           },
+          attribute.tabindex(0),
           ToggleOpen
             |> props.on_internal()
             |> event.on_click(),
+          event.on("keydown", {
+            use key <- decode.then(decode.at(["key"], decode.string))
+
+            case key {
+              "Enter" -> ToggleOpen |> props.on_internal() |> decode.success()
+              "Escape" -> Close |> props.on_internal() |> decode.success()
+              _ -> Close |> props.on_internal() |> decode.failure("")
+            }
+          }),
         ],
         [
           html.div(
@@ -111,10 +129,23 @@ pub fn view(
                 True -> attribute.class("text-(--march-primary)")
                 False -> attribute.none()
               },
+              attribute.tabindex(0),
               option.0
                 |> Select(props, _)
                 |> props.on_internal()
                 |> event.on_click(),
+              event.on("keydown", {
+                use key <- decode.then(decode.at(["key"], decode.string))
+
+                case key {
+                  "Enter" ->
+                    Select(props, option.0)
+                    |> props.on_internal()
+                    |> decode.success()
+                  "Escape" -> Close |> props.on_internal() |> decode.success()
+                  _ -> Close |> props.on_internal() |> decode.failure("")
+                }
+              }),
             ],
             [html.text(option.1)],
           )
