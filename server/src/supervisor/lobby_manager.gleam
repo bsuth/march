@@ -46,8 +46,8 @@ fn on_message(state: State, message: ipc.LobbyManager) {
       on_forward(state, lobby_id, message)
     ipc.LobbyManagerGet(lobby_id:, reply_subject:) ->
       on_get(state, lobby_id, reply_subject)
-    ipc.LobbyManagerNew(reply_subject:, owner_user_id:, engine_settings:) ->
-      on_new(state, reply_subject, owner_user_id, engine_settings)
+    ipc.LobbyManagerNew(reply_subject:, name:, owner_user_id:, engine_settings:) ->
+      on_new(state, reply_subject, name, owner_user_id, engine_settings)
   }
 }
 
@@ -78,13 +78,14 @@ fn on_get(
 fn on_new(
   state: State,
   reply_subject: Subject(String),
+  name: String,
   owner_user_id: String,
   engine_settings: EngineSettings,
 ) {
   let assert Ok(lobby_id) = new_lobby_id(state, 16)
 
   use actor.Started(lobby_actor_pid, lobby_actor_state) <- yuzu.ok(
-    lobby.start(lobby_id, state.names, owner_user_id, engine_settings),
+    lobby.start(state.names, lobby_id, name, owner_user_id, engine_settings),
     actor.continue(state),
   )
 

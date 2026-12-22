@@ -12,6 +12,7 @@ pub type Model {
     app: App,
     board_height_select_model: single_select.Model(Message),
     board_width_select_model: single_select.Model(Message),
+    edit_name: Option(String),
     hand_size_select_model: single_select.Model(Message),
     lobby: Option(Lobby),
     lobby_id: String,

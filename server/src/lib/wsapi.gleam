@@ -127,6 +127,18 @@ pub fn lobby_updated_mode(
   |> broadcast(subjects, "lobby.updated_mode", _)
 }
 
+pub fn lobby_updated_name(
+  subjects: List(process.Subject(ipc.Websocket)),
+  lobby_id: String,
+  name: String,
+) {
+  json.object([
+    #("lobby_id", json.string(lobby_id)),
+    #("name", json.string(name)),
+  ])
+  |> broadcast(subjects, "lobby.updated_name", _)
+}
+
 pub fn lobby_updated_player_ready(
   subjects: List(process.Subject(ipc.Websocket)),
   lobby_id: String,

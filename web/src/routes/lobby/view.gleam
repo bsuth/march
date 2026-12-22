@@ -5,6 +5,7 @@ import components/header
 import components/icon_button
 import components/multi_select
 import components/single_select
+import components/text_input
 import components/toggle
 import core/engine/board.{Board}
 import core/engine/mode.{Mode}
@@ -71,7 +72,10 @@ fn lobby_view(model: Model, lobby: Lobby) {
       attribute.class("flex flex-col justify-center gap-8"),
     ],
     [
-      title_view(model, lobby),
+      case model.edit_name {
+        option.Some(edit_name) -> lobby_name_edit_view(edit_name)
+        option.None -> lobby_name_view(model, lobby)
+      },
       html.div(
         [
           attribute.class("flex justify-center gap-8"),
@@ -87,7 +91,7 @@ fn lobby_view(model: Model, lobby: Lobby) {
   )
 }
 
-fn title_view(model: Model, lobby: Lobby) {
+fn lobby_name_view(model: Model, lobby: Lobby) {
   html.div(
     [
       attribute.class("p-4"),
@@ -95,7 +99,26 @@ fn title_view(model: Model, lobby: Lobby) {
       attribute.class("border"),
     ],
     [
-      html.h5([attribute.class("mr-auto")], [html.text("TODO")]),
+      html.h5(
+        [
+          attribute.class("mr-2"),
+          attribute.class("text-nowrap truncate"),
+        ],
+        [html.text(lobby.name)],
+      ),
+      case model.app.user.id == lobby.owner_user_id {
+        True ->
+          // TODO: add confirmation modal
+          icon_button.view(
+            [
+              attribute.class("text-2xl"),
+              attribute.title("Edit Name"),
+              event.on_click(message.EditNameStart),
+            ],
+            [phosphor.pencil_regular([])],
+          )
+        False -> element.none()
+      },
       copy_button.view(
         model.url_copy_button_model,
         copy_button.Props(
@@ -105,7 +128,7 @@ fn title_view(model: Model, lobby: Lobby) {
         ),
         [
           attribute.title("Copy URL"),
-          attribute.class("text-3xl"),
+          attribute.class("ml-auto text-3xl"),
         ],
       ),
       case model.app.user.id == lobby.owner_user_id {
@@ -121,6 +144,41 @@ fn title_view(model: Model, lobby: Lobby) {
           )
         False -> element.none()
       },
+    ],
+  )
+}
+
+fn lobby_name_edit_view(edit_name: String) {
+  html.div(
+    [
+      attribute.class("p-4"),
+      attribute.class("flex items-center"),
+      attribute.class("border"),
+    ],
+    [
+      text_input.view([
+        attribute.class("mr-2"),
+        attribute.value(edit_name),
+        attribute.maxlength(lobby.name_max_length),
+        event.on_input(message.EditNameSet),
+        event.on_keypress(message.EditNameKeypress),
+      ]),
+      icon_button.view(
+        [
+          attribute.class("text-3xl text-(--march-danger)"),
+          attribute.title("Cancel"),
+          event.on_click(message.EditNameCancel),
+        ],
+        [phosphor.x_circle_regular([])],
+      ),
+      icon_button.view(
+        [
+          attribute.class("text-3xl text-(--march-success)"),
+          attribute.title("Confirm"),
+          event.on_click(message.EditNameConfirm),
+        ],
+        [phosphor.check_circle_regular([])],
+      ),
     ],
   )
 }
@@ -408,39 +466,35 @@ fn player_settings_view(model: Model, lobby: Lobby) {
     player_options,
   )
 
-  case lobby.engine_settings.doubles {
-    True ->
-      html.div([attribute.class("flex flex-col gap-4")], [
-        html.div(
-          [
-            attribute.class("grow flex gap-4"),
-            attribute.class("max-sm:flex-col"),
-          ],
-          [
-            closure_player_user_view(0),
-            closure_player_user_view(2),
-          ],
-        ),
-        header.view([], html.text("VS")),
-        html.div(
-          [
-            attribute.class("grow flex gap-4"),
-            attribute.class("max-sm:flex-col"),
-          ],
-          [
-            closure_player_user_view(1),
-            closure_player_user_view(3),
-          ],
-        ),
-      ])
-
-    False ->
-      html.div([attribute.class("w-full flex flex-col gap-4")], [
+  html.div([attribute.class("flex flex-col gap-4")], [
+    html.div(
+      [
+        attribute.class("grow flex gap-4"),
+        attribute.class("max-sm:flex-col"),
+      ],
+      [
         closure_player_user_view(0),
-        header.view([], html.text("VS")),
+        case lobby.engine_settings.doubles {
+          True -> closure_player_user_view(2)
+          False -> element.none()
+        },
+      ],
+    ),
+    header.view([], html.text("VS")),
+    html.div(
+      [
+        attribute.class("grow flex gap-4"),
+        attribute.class("max-sm:flex-col"),
+      ],
+      [
         closure_player_user_view(1),
-      ])
-  }
+        case lobby.engine_settings.doubles {
+          True -> closure_player_user_view(3)
+          False -> element.none()
+        },
+      ],
+    ),
+  ])
 }
 
 fn player_user_view(

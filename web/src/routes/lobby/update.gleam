@@ -19,6 +19,11 @@ pub fn update(model: Model, message: Message) {
   case message {
     message.ApiLobbyGetResponse(response) ->
       api_lobby_get_response(model, response)
+    message.EditNameCancel -> edit_name_cancel(model)
+    message.EditNameConfirm -> edit_name_confirm(model)
+    message.EditNameKeypress(key) -> edit_name_keypress(model, key)
+    message.EditNameSet(edit_name) -> edit_name_set(model, edit_name)
+    message.EditNameStart -> edit_name_start(model)
     message.OnBoardHeightSelectMessage(message) ->
       on_board_height_select_message(model, message)
     message.OnBoardWidthSelectMessage(message) ->
@@ -79,6 +84,41 @@ fn api_lobby_get_response(
     ),
     effect.none(),
   )
+}
+
+fn edit_name_cancel(model: Model) {
+  #(Model(..model, edit_name: option.None), effect.none())
+}
+
+fn edit_name_confirm(model: Model) {
+  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
+  use edit_name <- yuzu.some(model.edit_name, #(model, effect.none()))
+
+  wsapi.lobby_set_name(model.app.ws, lobby.id, edit_name)
+
+  let lobby = Lobby(..lobby, name: edit_name)
+
+  #(
+    Model(..model, edit_name: option.None, lobby: option.Some(lobby)),
+    effect.none(),
+  )
+}
+
+fn edit_name_keypress(model: Model, key: String) {
+  #(model, case key {
+    "Enter" -> effect.from(fn(dispatch) { dispatch(message.EditNameConfirm) })
+    _ -> effect.none()
+  })
+}
+
+fn edit_name_set(model: Model, edit_name: String) {
+  #(Model(..model, edit_name: option.Some(edit_name)), effect.none())
+}
+
+fn edit_name_start(model: Model) {
+  use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
+
+  #(Model(..model, edit_name: option.Some(lobby.name)), effect.none())
 }
 
 fn on_board_height_select_message(

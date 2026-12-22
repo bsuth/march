@@ -11,12 +11,15 @@ import yuzu
 pub type Lobby {
   Lobby(
     id: String,
+    name: String,
     engine_settings: EngineSettings,
     owner_user_id: String,
     players: List(Option(#(String, Bool))),
     users: List(User),
   )
 }
+
+pub const name_max_length = 64
 
 // -----------------------------------------------------------------------------
 // Encoding / Decoding
@@ -25,6 +28,7 @@ pub type Lobby {
 pub fn json(lobby: Lobby) {
   json.object([
     #("id", json.string(lobby.id)),
+    #("name", json.string(lobby.name)),
     #("engine_settings", engine_settings.json(lobby.engine_settings)),
     #("owner_user_id", json.string(lobby.owner_user_id)),
     #(
@@ -45,6 +49,7 @@ pub fn json(lobby: Lobby) {
 
 pub fn decoder() {
   use id <- decode.field("id", decode.string)
+  use name <- decode.field("name", decode.string)
   use engine_settings <- decode.field(
     "engine_settings",
     engine_settings.decoder(),
@@ -62,7 +67,14 @@ pub fn decoder() {
   )
   use users <- decode.field("users", decode.list(user.decoder()))
 
-  decode.success(Lobby(id:, engine_settings:, owner_user_id:, players:, users:))
+  decode.success(Lobby(
+    id:,
+    name:,
+    engine_settings:,
+    owner_user_id:,
+    players:,
+    users:,
+  ))
 }
 
 // -----------------------------------------------------------------------------

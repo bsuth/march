@@ -1,5 +1,6 @@
 import core/engine/settings
 import gleam/dynamic/decode
+import gleam/json
 import gleam/option
 import lustre/effect
 import modem
@@ -37,8 +38,12 @@ fn submit_post_lobby_request(model: Model) {
     model,
     rsvp.post(
       "/api/lobby",
-      // TODO: Allow adjusting settings
-      settings.json(settings.standard()),
+      json.object([
+        // TODO: Allow adjusting name
+        #("name", json.string("TODO")),
+        // TODO: Allow adjusting settings
+        #("engine_settings", settings.json(settings.standard())),
+      ]),
       rsvp.expect_json(decode.string, message.ApiLobbyPostResponse),
     ),
   )

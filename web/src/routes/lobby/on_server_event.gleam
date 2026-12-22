@@ -33,6 +33,8 @@ pub fn on_server_event(model: Model, server_event: ServerEvent) {
       lobby_updated_hand_size(model, lobby_id, hand_size)
     server_event.LobbyUpdatedMode(lobby_id:, mode:) ->
       lobby_updated_mode(model, lobby_id, mode)
+    server_event.LobbyUpdatedName(lobby_id:, name:) ->
+      lobby_updated_name(model, lobby_id, name)
     server_event.LobbyUpdatedPlayerReady(lobby_id:, user_id:, ready:) ->
       lobby_updated_player_ready(model, lobby_id, user_id, ready)
     server_event.LobbyUpdatedPlayerUserId(lobby_id:, player_index:, user_id:) ->
@@ -125,6 +127,14 @@ fn lobby_updated_mode(model: Model, lobby_id: String, mode: Mode) {
   let lobby =
     Lobby(..lobby, engine_settings:)
     |> lobby.clear_ready_players()
+
+  #(Model(..model, lobby: option.Some(lobby)), effect.none())
+}
+
+fn lobby_updated_name(model: Model, lobby_id: String, name: String) {
+  use lobby <- use_lobby(model, lobby_id)
+
+  let lobby = Lobby(..lobby, name:)
 
   #(Model(..model, lobby: option.Some(lobby)), effect.none())
 }

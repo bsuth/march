@@ -39,6 +39,7 @@ pub fn on_server_event(model: Model, message: String) {
       "lobby.updated_doubles" -> server_event.lobby_updated_doubles(payload)
       "lobby.updated_hand_size" -> server_event.lobby_updated_hand_size(payload)
       "lobby.updated_mode" -> server_event.lobby_updated_mode(payload)
+      "lobby.updated_name" -> server_event.lobby_updated_name(payload)
       "lobby.updated_player_ready" ->
         server_event.lobby_updated_player_ready(payload)
       "lobby.updated_player_user_id" ->

@@ -11,6 +11,11 @@ import rsvp
 
 pub type Message {
   ApiLobbyGetResponse(Result(Lobby, rsvp.Error(String)))
+  EditNameCancel
+  EditNameConfirm
+  EditNameKeypress(String)
+  EditNameSet(String)
+  EditNameStart
   OnBoardHeightSelectMessage(single_select.Message(Message, Int))
   OnBoardWidthSelectMessage(single_select.Message(Message, Int))
   OnHandSizeSelectMessage(single_select.Message(Message, Int))

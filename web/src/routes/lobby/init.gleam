@@ -16,6 +16,7 @@ pub fn init(app: App, lobby_id: String) {
       app:,
       board_height_select_model: single_select.Model(open: False),
       board_width_select_model: single_select.Model(open: False),
+      edit_name: option.None,
       hand_size_select_model: single_select.Model(open: False),
       lobby: option.None,
       lobby_id:,

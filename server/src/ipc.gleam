@@ -18,6 +18,7 @@ pub type Lobby {
   LobbyUpdateDoubles(request_user_id: String, doubles: Bool)
   LobbyUpdateHandSize(request_user_id: String, hand_size: Int)
   LobbyUpdateMode(request_user_id: String, mode: Mode)
+  LobbyUpdateName(request_user_id: String, name: String)
   LobbyUpdatePlayerReady(request_user_id: String, user_id: String, ready: Bool)
   LobbyUpdatePlayerUserId(
     request_user_id: String,
@@ -37,6 +38,7 @@ pub type LobbyManager {
   )
   LobbyManagerNew(
     reply_subject: Subject(String),
+    name: String,
     owner_user_id: String,
     engine_settings: EngineSettings,
   )

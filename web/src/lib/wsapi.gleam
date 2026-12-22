@@ -64,6 +64,15 @@ pub fn lobby_set_mode(ws: Websocket, lobby_id: String, mode: Mode) {
   |> websocket.json(ws, _)
 }
 
+pub fn lobby_set_name(ws: Websocket, lobby_id: String, name: String) {
+  json.object([
+    #("lobby_id", json.string(lobby_id)),
+    #("name", json.string(name)),
+  ])
+  |> json("lobby.set_name", _)
+  |> websocket.json(ws, _)
+}
+
 pub fn lobby_set_player_ready(
   ws: Websocket,
   lobby_id: String,

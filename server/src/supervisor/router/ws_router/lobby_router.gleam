@@ -22,6 +22,7 @@ pub fn handler(
     "set_doubles" -> set_doubles(state, conn, payload)
     "set_hand_size" -> set_hand_size(state, conn, payload)
     "set_mode" -> set_mode(state, conn, payload)
+    "set_name" -> set_name(state, conn, payload)
     "set_player_ready" -> set_player_ready(state, conn, payload)
     "set_player_user_id" -> set_player_user_id(state, conn, payload)
     "start" -> start(state, conn, payload)
@@ -150,6 +151,27 @@ fn set_mode(
   |> process.send(ipc.LobbyManagerForward(
     lobby_id:,
     message: ipc.LobbyUpdateMode(request_user_id: state.user.id, mode:),
+  ))
+
+  mist.continue(state)
+}
+
+fn set_name(
+  state: WebsocketState,
+  _conn: mist.WebsocketConnection,
+  payload: Dynamic,
+) {
+  use #(lobby_id, name) <- mist_utils.use_decode(state, payload, {
+    use lobby_id <- decode.field("lobby_id", decode.string)
+    use name <- decode.field("name", decode.string)
+    decode.success(#(lobby_id, name))
+  })
+
+  state.names.lobby_manager
+  |> process.named_subject()
+  |> process.send(ipc.LobbyManagerForward(
+    lobby_id:,
+    message: ipc.LobbyUpdateName(request_user_id: state.user.id, name:),
   ))
 
   mist.continue(state)

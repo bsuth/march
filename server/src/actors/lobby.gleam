@@ -10,6 +10,7 @@ import gleam/erlang/process.{type Subject}
 import gleam/list
 import gleam/option.{type Option}
 import gleam/otp/actor
+import gleam/string
 import ipc
 import lib/guest
 import lib/wsapi
@@ -34,8 +35,9 @@ pub type LobbyActorUserMeta {
 }
 
 pub fn start(
-  id: String,
   names: Names,
+  id: String,
+  name: String,
   owner_user_id: String,
   engine_settings: EngineSettings,
 ) {
@@ -45,6 +47,7 @@ pub fn start(
     let lobby =
       Lobby(
         id:,
+        name:,
         engine_settings:,
         owner_user_id:,
         players: [option.None, option.None],
@@ -89,6 +92,8 @@ fn on_message(state: LobbyActor, message: ipc.Lobby) {
       on_update_hand_size(state, request_user_id, hand_size)
     ipc.LobbyUpdateMode(request_user_id:, mode:) ->
       on_update_mode(state, request_user_id, mode)
+    ipc.LobbyUpdateName(request_user_id:, name:) ->
+      on_update_name(state, request_user_id, name)
     ipc.LobbyUpdatePlayerReady(request_user_id:, user_id:, ready:) ->
       on_update_player_ready(state, request_user_id, user_id, ready)
     ipc.LobbyUpdatePlayerUserId(request_user_id:, player_index:, user_id:) ->
@@ -322,6 +327,24 @@ fn on_update_mode(state: LobbyActor, request_user_id: String, mode: Mode) {
   let lobby =
     Lobby(..state.lobby, engine_settings:)
     |> lobby.clear_ready_players()
+
+  LobbyActor(..state, lobby:) |> actor.continue()
+}
+
+fn on_update_name(state: LobbyActor, request_user_id: String, name: String) {
+  use <- yuzu.true(
+    request_user_id == state.lobby.owner_user_id,
+    actor.continue(state),
+  )
+
+  let name = string.slice(name, 0, lobby.name_max_length)
+
+  state.meta
+  |> dict.values()
+  |> list.map(fn(user_meta) { user_meta.subject })
+  |> wsapi.lobby_updated_name(state.lobby.id, name)
+
+  let lobby = Lobby(..state.lobby, name:)
 
   LobbyActor(..state, lobby:) |> actor.continue()
 }
