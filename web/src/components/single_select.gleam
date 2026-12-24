@@ -11,7 +11,7 @@ import phosphor
 // Init
 // -----------------------------------------------------------------------------
 
-pub type Model(message) {
+pub type Model {
   Model(open: Bool)
 }
 
@@ -25,7 +25,7 @@ pub type Message(message, value) {
   ToggleOpen
 }
 
-pub fn update(model: Model(message), message: Message(message, value)) {
+pub fn update(model: Model, message: Message(message, value)) {
   case message {
     Close -> #(Model(open: False), effect.none())
     Select(props, value) -> #(
@@ -50,7 +50,7 @@ pub type Props(message, value) {
 }
 
 pub fn view(
-  model: Model(message),
+  model: Model,
   props: Props(message, value),
   attrs: List(Attribute(message)),
 ) {

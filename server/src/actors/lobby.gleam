@@ -1,4 +1,3 @@
-import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/settings.{
   type Settings as EngineSettings, Settings as EngineSettings,
@@ -37,8 +36,8 @@ pub type LobbyActorUserMeta {
 pub fn start(
   names: Names,
   id: String,
-  name: String,
   owner_user_id: String,
+  name: String,
   engine_settings: EngineSettings,
 ) {
   actor.new_with_initialiser(100, fn(default_subject) {
@@ -84,8 +83,8 @@ fn on_message(state: LobbyActor, message: ipc.Lobby) {
     ipc.LobbyExit(exit_user_id:) -> on_exit(state, exit_user_id)
     ipc.LobbyGet(reply_subject:) -> on_get(state, reply_subject)
     ipc.LobbyKill -> actor.stop()
-    ipc.LobbyUpdateBoard(request_user_id:, board:) ->
-      on_update_board(state, request_user_id, board)
+    ipc.LobbyUpdateBoardSize(request_user_id:, board_size:) ->
+      on_update_board_size(state, request_user_id, board_size)
     ipc.LobbyUpdateDoubles(request_user_id:, doubles:) ->
       on_update_doubles(state, request_user_id, doubles)
     ipc.LobbyUpdateHandSize(request_user_id:, hand_size:) ->
@@ -198,8 +197,8 @@ fn on_start(state: LobbyActor, request_user_id: String) {
   use match_players <- yuzu.ok(
     list.try_map(state.lobby.players, fn(lobby_player) {
       case lobby_player {
-        option.None -> Error(Nil)
-        option.Some(lobby_player) -> Ok(lobby_player.0)
+        option.Some(lobby_player) if lobby_player.1 -> Ok(lobby_player.0)
+        _ -> Error(Nil)
       }
     }),
     actor.continue(state),
@@ -238,7 +237,13 @@ fn on_terminate(state: LobbyActor, request_user_id: String) {
   actor.stop()
 }
 
-fn on_update_board(state: LobbyActor, request_user_id: String, board: Board) {
+fn on_update_board_size(
+  state: LobbyActor,
+  request_user_id: String,
+  board_size: Int,
+) {
+  use <- yuzu.true(board_size > 1, actor.continue(state))
+
   use <- yuzu.true(
     request_user_id == state.lobby.owner_user_id,
     actor.continue(state),
@@ -247,14 +252,10 @@ fn on_update_board(state: LobbyActor, request_user_id: String, board: Board) {
   state.meta
   |> dict.values()
   |> list.map(fn(user_meta) { user_meta.subject })
-  |> wsapi.lobby_updated_board(state.lobby.id, board)
+  |> wsapi.lobby_updated_board_size(state.lobby.id, board_size)
 
-  let doubles = case board.height < 2 {
-    True -> False
-    False -> state.lobby.engine_settings.doubles
-  }
   let engine_settings =
-    EngineSettings(..state.lobby.engine_settings, board:, doubles:)
+    EngineSettings(..state.lobby.engine_settings, board_size:)
 
   let lobby =
     Lobby(..state.lobby, engine_settings:)
@@ -295,6 +296,8 @@ fn on_update_hand_size(
     request_user_id == state.lobby.owner_user_id,
     actor.continue(state),
   )
+
+  use <- yuzu.true(0 < hand_size && hand_size < 6, actor.continue(state))
 
   state.meta
   |> dict.values()

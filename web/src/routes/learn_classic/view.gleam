@@ -455,6 +455,7 @@ fn chapter_capturing_practice_view(model: Model) {
       suit_comparison_grid_view(),
       tutorial.capture_alert_view(model.engine, model.turn_request),
       button.view(
+        button.Props(loading: False),
         [
           attribute.class("w-fit"),
           event.on_click(message.ShuffleCards),
@@ -602,7 +603,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/play")], [
-      button.view([], [html.text("Play")]),
+      button.view(button.Props(loading: False), [], [html.text("Play")]),
     ]),
     html.p([], [
       html.text(
@@ -611,7 +612,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/learn")], [
-      button.view([], [html.text("Learn")]),
+      button.view(button.Props(loading: False), [], [html.text("Learn")]),
     ]),
   ])
 }

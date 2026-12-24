@@ -36,7 +36,7 @@ pub fn view(props: Props, attrs: List(Attribute(message))) {
   // pseudo-elements to give the illusion of borders on top of the card without
   // affecting the bounding box. However, since <img /> elements cannot have
   // pseudo-elements, we need to use a wrapping <div />.
-  html.div(attrs, [
+  html.div([attribute.class("aspect-5/7"), ..attrs], [
     html.img([
       attribute.class("w-full h-full object-fill"),
       attribute.src(src),

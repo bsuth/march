@@ -22,6 +22,7 @@ pub fn view(
       attribute.class("p-4"),
       attribute.class("flex flex-col gap-2"),
       attribute.class("bg-(--march-200) hover:bg-(--march-300)"),
+      attribute.class("border"),
       attribute.href(props.href),
       case string.starts_with(props.href, "/") {
         True -> attribute.none()

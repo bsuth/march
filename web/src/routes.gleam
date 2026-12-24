@@ -1,3 +1,4 @@
+import blocks/layout
 import gleam/uri.{type Uri}
 import lustre/effect
 import main/model.{type Model}
@@ -14,9 +15,6 @@ import routes/learn_standard
 import routes/learn_traits
 import routes/lobby
 import routes/match
-import routes/not_found
-import routes/play
-import routes/playground
 
 pub fn init(model: Model, uri: Uri) {
   let app = model.get_app(model)
@@ -34,8 +32,6 @@ pub fn init(model: Model, uri: Uri) {
     model.LearnTraits(route) -> learn_traits.deinit(route)
     model.Lobby(route) -> lobby.deinit(route)
     model.Match(route) -> match.deinit(route)
-    model.Play(route) -> play.deinit(route)
-    model.Playground(route) -> playground.deinit(route)
     _ -> Nil
   }
 
@@ -56,8 +52,6 @@ pub fn init(model: Model, uri: Uri) {
     ["learn", "traits"] -> learn_traits.init(app)
     ["lobby", id] -> lobby.init(app, id)
     ["match", id] -> match.init(app, id)
-    ["play"] -> play.init(app)
-    ["playground"] -> playground.init(app)
     _ -> #(model.Model(app), effect.none())
   }
 }
@@ -77,8 +71,6 @@ pub fn view(model: Model) {
     model.LearnTraits(route) -> learn_traits.view(route)
     model.Lobby(route) -> lobby.view(route)
     model.Match(route) -> match.view(route)
-    model.Play(route) -> play.view(route)
-    model.Playground(route) -> playground.view(route)
-    _ -> not_found.view()
+    _ -> layout.not_found_view()
   }
 }

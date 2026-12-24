@@ -1,13 +1,16 @@
 import blocks/board
 import components/button
 import components/header
+import components/modal
 import core/engine/card_art
 import gleam/dict
 import gleam/option
 import lustre/attribute.{type Attribute}
 import lustre/element.{type Element}
 import lustre/element/html
+import lustre/event
 import phosphor
+import routes/home/create_lobby
 import routes/home/message.{type Message}
 import routes/home/model.{type Model}
 
@@ -21,6 +24,24 @@ pub fn view(model: Model) {
     [
       hero_view(model),
       overview_view(),
+      modal.view(
+        modal.Props(
+          visible: model.create_lobby_modal_visible,
+          on_hide: message.SetCreateLobbyModalVisible(False),
+        ),
+        [attribute.class("w-4/5 max-w-lg")],
+        [
+          create_lobby.view(
+            model.create_lobby_model,
+            create_lobby.Props(
+              loading: model.create_lobby_loading,
+              on_internal: message.OnCreateLobbyMessage,
+              on_submit: message.SubmitLobbyPostRequest,
+            ),
+            [],
+          ),
+        ],
+      ),
     ],
   )
 }
@@ -48,11 +69,14 @@ fn hero_view(model: Model) {
               html.text("A deceptively simple card game for strategists."),
             ],
           ),
-          html.a([attribute.href("/play")], [
-            button.view([], [
-              html.text("Play"),
-            ]),
-          ]),
+          button.view(
+            button.Props(loading: False),
+            [
+              attribute.class("w-fit"),
+              event.on_click(message.SetCreateLobbyModalVisible(True)),
+            ],
+            [html.text("Create Lobby")],
+          ),
         ],
       ),
       // TODO: make this a real game replay?
@@ -106,7 +130,7 @@ fn overview_view() {
       ],
     ),
     html.a([attribute.href("/learn")], [
-      button.view([attribute.class("m-auto")], [
+      button.view(button.Props(loading: False), [attribute.class("m-auto")], [
         html.text("Learn the Rules"),
       ]),
     ]),

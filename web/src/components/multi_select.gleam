@@ -13,7 +13,7 @@ import phosphor
 // Init
 // -----------------------------------------------------------------------------
 
-pub type Model(message) {
+pub type Model {
   Model(open: Bool)
 }
 
@@ -27,7 +27,7 @@ pub type Message(message, value) {
   ToggleValue(Props(message, value), value)
 }
 
-pub fn update(model: Model(message), message: Message(message, value)) {
+pub fn update(model: Model, message: Message(message, value)) {
   case message {
     Close -> #(Model(open: False), effect.none())
     ToggleOpen -> #(Model(open: !model.open), effect.none())
@@ -36,7 +36,7 @@ pub fn update(model: Model(message), message: Message(message, value)) {
 }
 
 fn update_toggle_value(
-  model: Model(message),
+  model: Model,
   props: Props(message, value),
   value: value,
 ) {
@@ -76,7 +76,7 @@ pub type Props(message, value) {
 }
 
 pub fn view(
-  model: Model(message),
+  model: Model,
   props: Props(message, value),
   attrs: List(Attribute(message)),
 ) {

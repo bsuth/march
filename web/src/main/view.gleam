@@ -37,7 +37,6 @@ pub fn view(model: Model) {
 pub fn navbar_view(app: App) {
   let navbar_links = [
     #("Home", "/"),
-    #("Play", "/play"),
     #("Learn", "/learn"),
     #("About", "/about"),
   ]
@@ -114,10 +113,6 @@ pub fn navbar_view(app: App) {
             theme.Light -> phosphor.sun_fill([attribute.class("size-6")])
             theme.Dark -> phosphor.moon_fill([attribute.class("size-6")])
           },
-        ]),
-        // TODO: user page (including guest)
-        icon_button.view([], [
-          phosphor.user_circle_regular([attribute.class("size-6")]),
         ]),
       ]),
       mobile_navbar_links,

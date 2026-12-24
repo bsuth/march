@@ -46,17 +46,3 @@ pub fn decoder() {
     }
   })
 }
-
-// -----------------------------------------------------------------------------
-// Lib
-// -----------------------------------------------------------------------------
-
-pub fn label(trait: Trait) {
-  case trait {
-    Adjacent -> "Adjacent"
-    AnyMarch -> "Backwards March"
-    Diagonal -> "Diagonal"
-    Jump -> "Jump"
-    Mobius -> "Mobius"
-  }
-}

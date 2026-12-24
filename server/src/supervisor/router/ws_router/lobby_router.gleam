@@ -1,4 +1,3 @@
-import core/engine/board
 import core/engine/mode
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
@@ -18,7 +17,7 @@ pub fn handler(
   case path {
     "enter" -> enter(state, conn, payload)
     "exit" -> exit(state, conn, payload)
-    "set_board" -> set_board(state, conn, payload)
+    "set_board_size" -> set_board_size(state, conn, payload)
     "set_doubles" -> set_doubles(state, conn, payload)
     "set_hand_size" -> set_hand_size(state, conn, payload)
     "set_mode" -> set_mode(state, conn, payload)
@@ -72,22 +71,25 @@ fn exit(
   mist.continue(state)
 }
 
-fn set_board(
+fn set_board_size(
   state: WebsocketState,
   _conn: mist.WebsocketConnection,
   payload: Dynamic,
 ) {
-  use #(lobby_id, board) <- mist_utils.use_decode(state, payload, {
+  use #(lobby_id, board_size) <- mist_utils.use_decode(state, payload, {
     use lobby_id <- decode.field("lobby_id", decode.string)
-    use board <- decode.field("board", board.decoder())
-    decode.success(#(lobby_id, board))
+    use board_size <- decode.field("board_size", decode.int)
+    decode.success(#(lobby_id, board_size))
   })
 
   state.names.lobby_manager
   |> process.named_subject()
   |> process.send(ipc.LobbyManagerForward(
     lobby_id:,
-    message: ipc.LobbyUpdateBoard(request_user_id: state.user.id, board:),
+    message: ipc.LobbyUpdateBoardSize(
+      request_user_id: state.user.id,
+      board_size:,
+    ),
   ))
 
   mist.continue(state)

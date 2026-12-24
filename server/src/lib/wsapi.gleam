@@ -1,4 +1,3 @@
-import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/turn.{type Turn}
 import core/user.{type User}
@@ -79,16 +78,16 @@ pub fn lobby_terminated(
   |> broadcast(subjects, "lobby.started", _)
 }
 
-pub fn lobby_updated_board(
+pub fn lobby_updated_board_size(
   subjects: List(process.Subject(ipc.Websocket)),
   lobby_id: String,
-  board: Board,
+  board_size: Int,
 ) {
   json.object([
     #("lobby_id", json.string(lobby_id)),
-    #("board", board.json(board)),
+    #("board_size", json.int(board_size)),
   ])
-  |> broadcast(subjects, "lobby.updated_board", _)
+  |> broadcast(subjects, "lobby.updated_board_size", _)
 }
 
 pub fn lobby_updated_doubles(

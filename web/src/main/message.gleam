@@ -12,8 +12,6 @@ import routes/learn_standard/message as learn_standard
 import routes/learn_traits/message as learn_traits
 import routes/lobby/message as lobby
 import routes/match/message as match
-import routes/play/message as play
-import routes/playground/message as playground
 import rsvp
 
 pub type Message {
@@ -29,8 +27,6 @@ pub type Message {
   LearnTraits(learn_traits.Message)
   Lobby(lobby.Message)
   Match(match.Message)
-  Play(play.Message)
-  Playground(playground.Message)
 
   ApiInitGetResponse(Result(User, rsvp.Error(String)))
   RouterChangedUri(Uri)

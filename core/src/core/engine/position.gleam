@@ -1,4 +1,3 @@
-import core/engine/board.{type Board}
 import core/engine/position_card.{type PositionCard}
 import gleam/dict.{type Dict}
 import gleam/dynamic/decode
@@ -10,8 +9,8 @@ import gleam/option.{type Option}
 pub type Position =
   Dict(Int, Option(PositionCard))
 
-pub fn new(board: Board) {
-  int.range(0, board.width * board.height, dict.new(), fn(position, index) {
+pub fn new(board_size: Int) {
+  int.range(0, board_size * board_size, dict.new(), fn(position, index) {
     dict.insert(position, index, option.None)
   })
 }

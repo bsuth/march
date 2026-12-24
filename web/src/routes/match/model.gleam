@@ -1,5 +1,6 @@
 import blocks/game_table
 import core/engine.{type Engine}
+import core/engine/turn
 import core/match.{type Match}
 import gleam/option.{type Option}
 import main/app.{type App}
@@ -13,5 +14,6 @@ pub type Model {
     loading_match: Bool,
     match: Option(Match),
     match_id: String,
+    turn_request: turn.Request,
   )
 }

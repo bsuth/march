@@ -22,8 +22,8 @@ pub fn post(names: Names, req: Request(mist.Connection)) {
   |> process.call(100, fn(reply_subject) {
     ipc.LobbyManagerNew(
       reply_subject:,
-      name:,
       owner_user_id: user.id,
+      name:,
       engine_settings:,
     )
   })

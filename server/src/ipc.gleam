@@ -1,4 +1,3 @@
-import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/settings.{type Settings as EngineSettings}
 import core/engine/turn
@@ -14,7 +13,7 @@ pub type Lobby {
   LobbyExit(exit_user_id: String)
   LobbyGet(reply_subject: Subject(CoreLobby))
   LobbyKill
-  LobbyUpdateBoard(request_user_id: String, board: Board)
+  LobbyUpdateBoardSize(request_user_id: String, board_size: Int)
   LobbyUpdateDoubles(request_user_id: String, doubles: Bool)
   LobbyUpdateHandSize(request_user_id: String, hand_size: Int)
   LobbyUpdateMode(request_user_id: String, mode: Mode)
@@ -38,8 +37,8 @@ pub type LobbyManager {
   )
   LobbyManagerNew(
     reply_subject: Subject(String),
-    name: String,
     owner_user_id: String,
+    name: String,
     engine_settings: EngineSettings,
   )
 }

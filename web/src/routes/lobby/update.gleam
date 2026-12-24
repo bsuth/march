@@ -1,16 +1,15 @@
 import components/copy_button
 import components/multi_select
 import components/single_select
-import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/settings.{Settings as EngineSettings}
 import core/engine/trait.{type Trait}
 import core/lobby.{type Lobby, Lobby}
 import gleam/option.{type Option}
+import lib/mode_preset.{type ModePreset}
 import lib/wsapi
 import lustre/effect
 import routes/lobby/message.{type Message}
-import routes/lobby/mode_preset.{type ModePreset}
 import routes/lobby/model.{type Model, Model}
 import rsvp
 import yuzu
@@ -23,10 +22,8 @@ pub fn update(model: Model, message: Message) {
     message.EditNameConfirm -> edit_name_confirm(model)
     message.EditNameSet(edit_name) -> edit_name_set(model, edit_name)
     message.EditNameStart -> edit_name_start(model)
-    message.OnBoardHeightSelectMessage(message) ->
-      on_board_height_select_message(model, message)
-    message.OnBoardWidthSelectMessage(message) ->
-      on_board_width_select_message(model, message)
+    message.OnBoardSizeSelectMessage(message) ->
+      on_board_size_select_message(model, message)
     message.OnHandSizeSelectMessage(message) ->
       on_hand_size_select_message(model, message)
     message.OnModePresetSelectMessage(message) ->
@@ -47,7 +44,7 @@ pub fn update(model: Model, message: Message) {
       on_url_copy_button_message(model, message)
     message.SetPlayerReady(user_id, ready) ->
       set_player_ready(model, user_id, ready)
-    message.SetBoard(board) -> set_board(model, board)
+    message.SetBoardSize(board_size) -> set_board_size(model, board_size)
     message.SetHandSize(hand_size) -> set_hand_size(model, hand_size)
     message.SetPlayerUserId(player_index, user_id) ->
       set_player_user_id(model, player_index, user_id)
@@ -113,24 +110,14 @@ fn edit_name_start(model: Model) {
   #(Model(..model, edit_name: option.Some(lobby.name)), effect.none())
 }
 
-fn on_board_height_select_message(
+fn on_board_size_select_message(
   model: Model,
   message: single_select.Message(Message, Int),
 ) {
-  let #(board_height_select_model, board_height_select_effect) =
-    single_select.update(model.board_height_select_model, message)
+  let #(board_size_select_model, board_size_select_effect) =
+    single_select.update(model.board_size_select_model, message)
 
-  #(Model(..model, board_height_select_model:), board_height_select_effect)
-}
-
-fn on_board_width_select_message(
-  model: Model,
-  message: single_select.Message(Message, Int),
-) {
-  let #(board_width_select_model, board_width_select_effect) =
-    single_select.update(model.board_width_select_model, message)
-
-  #(Model(..model, board_width_select_model:), board_width_select_effect)
+  #(Model(..model, board_size_select_model:), board_size_select_effect)
 }
 
 fn on_hand_size_select_message(
@@ -256,17 +243,12 @@ fn set_player_ready(model: Model, user_id: String, ready: Bool) {
   #(Model(..model, lobby: option.Some(lobby)), effect.none())
 }
 
-fn set_board(model: Model, board: Board) {
+fn set_board_size(model: Model, board_size: Int) {
   use lobby <- yuzu.some(model.lobby, #(model, effect.none()))
 
-  wsapi.lobby_set_board(model.app.ws, lobby.id, board)
+  wsapi.lobby_set_board_size(model.app.ws, lobby.id, board_size)
 
-  let doubles = case board.height < 2 {
-    True -> False
-    False -> lobby.engine_settings.doubles
-  }
-  let engine_settings =
-    EngineSettings(..lobby.engine_settings, board:, doubles:)
+  let engine_settings = EngineSettings(..lobby.engine_settings, board_size:)
   let lobby = Lobby(..lobby, engine_settings:)
 
   #(Model(..model, lobby: option.Some(lobby)), effect.none())

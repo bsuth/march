@@ -1,3 +1,4 @@
+import core/engine/turn
 import core/match
 import gleam/option
 import lib/wsapi
@@ -15,6 +16,7 @@ pub fn init(app: App, match_id: String) {
       loading_match: True,
       match: option.None,
       match_id:,
+      turn_request: turn.Request(option.None, [], option.None),
     ),
     match.decoder()
       |> rsvp.expect_json(message.ApiMatchGetResponse)

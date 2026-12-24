@@ -1,4 +1,3 @@
-import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/settings.{Settings as EngineSettings}
 import core/lobby.{type Lobby, Lobby}
@@ -25,8 +24,8 @@ pub fn on_server_event(model: Model, server_event: ServerEvent) {
     server_event.LobbyStarted(lobby_id:, match_id:) ->
       lobby_started(model, lobby_id, match_id)
     server_event.LobbyTerminated(lobby_id:) -> lobby_terminated(model, lobby_id)
-    server_event.LobbyUpdatedBoard(lobby_id:, board:) ->
-      lobby_updated_board(model, lobby_id, board)
+    server_event.LobbyUpdatedBoardSize(lobby_id:, board_size:) ->
+      lobby_updated_board_size(model, lobby_id, board_size)
     server_event.LobbyUpdatedDoubles(lobby_id:, doubles:) ->
       lobby_updated_doubles(model, lobby_id, doubles)
     server_event.LobbyUpdatedHandSize(lobby_id:, hand_size:) ->
@@ -78,15 +77,10 @@ fn lobby_terminated(model: Model, lobby_id: String) {
   #(model, modem.push("/", option.None, option.None))
 }
 
-fn lobby_updated_board(model: Model, lobby_id: String, board: Board) {
+fn lobby_updated_board_size(model: Model, lobby_id: String, board_size: Int) {
   use lobby <- use_lobby(model, lobby_id)
 
-  let doubles = case board.height < 2 {
-    True -> False
-    False -> lobby.engine_settings.doubles
-  }
-  let engine_settings =
-    EngineSettings(..lobby.engine_settings, board:, doubles:)
+  let engine_settings = EngineSettings(..lobby.engine_settings, board_size:)
 
   let lobby =
     Lobby(..lobby, engine_settings:)

@@ -36,7 +36,7 @@ pub fn new(kernel: Kernel) {
       kernel: Kernel(..kernel, turns: []),
       loser: option.None,
       players: kernel.player_seeds,
-      position: position.new(kernel.settings.board),
+      position: position.new(kernel.settings.board_size),
     )
 
   kernel.turns
@@ -69,7 +69,7 @@ pub fn replay(kernel: Kernel, turn_index: Int) {
       kernel: Kernel(..kernel, turns: []),
       loser: option.None,
       players: kernel.player_seeds,
-      position: position.new(kernel.settings.board),
+      position: position.new(kernel.settings.board_size),
     )
 
   kernel.turns
@@ -354,8 +354,9 @@ pub fn apply_turn(engine: Engine, turn: Turn) {
   }
 
   let active_player = case turn {
-    turn.Controlled(_, _, _, _, option.Some(draw_card)) ->
+    turn.Controlled(_, _, _, _, option.Some(draw_card)) -> {
       player.draw(active_player, draw_card, deploy_card_index)
+    }
 
     turn.Observed(_, _, _, _, True) -> {
       let assert player.Observed(color, deck, hand, discard) = active_player

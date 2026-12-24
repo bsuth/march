@@ -1,4 +1,3 @@
-import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/turn.{type Turn}
 import core/user.{type User}
@@ -11,7 +10,7 @@ pub type ServerEvent {
   LobbyExited(lobby_id: String, user_id: String)
   LobbyStarted(lobby_id: String, match_id: String)
   LobbyTerminated(lobby_id: String)
-  LobbyUpdatedBoard(lobby_id: String, board: Board)
+  LobbyUpdatedBoardSize(lobby_id: String, board_size: Int)
   LobbyUpdatedDoubles(lobby_id: String, doubles: Bool)
   LobbyUpdatedHandSize(lobby_id: String, hand_size: Int)
   LobbyUpdatedMode(lobby_id: String, mode: Mode)
@@ -60,11 +59,11 @@ pub fn lobby_terminated(payload: Dynamic) {
   })
 }
 
-pub fn lobby_updated_board(payload: Dynamic) {
+pub fn lobby_updated_board_size(payload: Dynamic) {
   decode.run(payload, {
     use lobby_id <- decode.field("lobby_id", decode.string)
-    use board <- decode.field("board", board.decoder())
-    decode.success(LobbyUpdatedBoard(lobby_id:, board:))
+    use board_size <- decode.field("board_size", decode.int)
+    decode.success(LobbyUpdatedBoardSize(lobby_id:, board_size:))
   })
 }
 

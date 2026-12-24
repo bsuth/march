@@ -3,10 +3,10 @@ import components/multi_select
 import components/single_select
 import core/lobby
 import gleam/option
+import lib/mode_preset
 import lib/wsapi
 import main/app.{type App}
 import routes/lobby/message
-import routes/lobby/mode_preset
 import routes/lobby/model.{type Model, Model}
 import rsvp
 
@@ -14,8 +14,7 @@ pub fn init(app: App, lobby_id: String) {
   #(
     Model(
       app:,
-      board_height_select_model: single_select.Model(open: False),
-      board_width_select_model: single_select.Model(open: False),
+      board_size_select_model: single_select.Model(open: False),
       edit_name: option.None,
       hand_size_select_model: single_select.Model(open: False),
       lobby: option.None,

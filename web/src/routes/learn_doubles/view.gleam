@@ -49,7 +49,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/play")], [
-      button.view([], [html.text("Play")]),
+      button.view(button.Props(loading: False), [], [html.text("Play")]),
     ]),
     html.p([], [
       html.text(
@@ -58,7 +58,7 @@ fn chapter_conclusion_view(model: Model) {
       ),
     ]),
     html.a([attribute.href("/learn")], [
-      button.view([], [html.text("Learn")]),
+      button.view(button.Props(loading: False), [], [html.text("Learn")]),
     ]),
   ])
 }

@@ -30,7 +30,12 @@ fn match_turn_ended(model: Model, match_id: String, turn: Turn) {
     |> fn(engine_kernel) { Match(..match, engine_kernel:) }
 
   #(
-    Model(..model, engine: option.Some(engine), match: option.Some(match)),
+    Model(
+      ..model,
+      engine: option.Some(engine),
+      match: option.Some(match),
+      turn_request: turn.Request(option.None, [], option.None),
+    ),
     effect.none(),
   )
 }

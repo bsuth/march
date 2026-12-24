@@ -26,23 +26,19 @@ pub type Props(message) {
 }
 
 pub fn view(props: Props(message), attrs: List(Attribute(message))) {
-  let width = props.settings.board.width
-  let height = props.settings.board.height
+  let board_size = props.settings.board_size
 
   html.div(
     [
-      attribute.class("min-w-0 min-h-0 grid gap-2 select-none"),
+      attribute.class("grid"),
+      attribute.class("border select-none"),
       attribute.style(
         "grid-template-columns",
-        "repeat(" <> int.to_string(width) <> ", 1fr)",
+        "repeat(" <> int.to_string(board_size) <> ", 1fr)",
       ),
       attribute.style(
         "grid-template-rows",
-        "repeat(" <> int.to_string(height) <> ", 1fr)",
-      ),
-      attribute.style(
-        "aspect-ratio",
-        int.to_string(5 * width) <> "/" <> int.to_string(7 * height),
+        "repeat(" <> int.to_string(board_size) <> ", 1fr)",
       ),
       case props.flipped {
         True -> attribute.none()
@@ -56,27 +52,39 @@ pub fn view(props: Props(message), attrs: List(Attribute(message))) {
       },
       ..attrs
     ],
-    int.range(width * height - 1, -1, [], fn(cells, index) {
+    int.range(board_size * board_size - 1, -1, [], fn(cells, index) {
       cell_view(props, index) |> list.prepend(cells, _)
     }),
   )
 }
 
 fn cell_view(props: Props(message), cell_index: Int) {
-  let width = props.settings.board.width
-  let height = props.settings.board.height
+  let board_size = props.settings.board_size
+
+  let column = cell_index % board_size
+  let row = cell_index / board_size
 
   let base_cell_player_index = case props.settings.doubles {
     _ if cell_index == 0 -> option.Some(0)
-    False if cell_index == width * height - 1 -> option.Some(1)
-    True if cell_index == width - 1 -> option.Some(1)
-    True if cell_index == width * height - 1 -> option.Some(2)
-    True if cell_index == width * { height - 1 } -> option.Some(3)
+    False if cell_index == board_size * board_size - 1 -> option.Some(1)
+    True if cell_index == board_size - 1 -> option.Some(1)
+    True if cell_index == board_size * board_size - 1 -> option.Some(2)
+    True if cell_index == board_size * { board_size - 1 } -> option.Some(3)
     _ -> option.None
   }
 
   let attrs = [
-    attribute.class("bg-(--march-300)"),
+    attribute.class("bg-(--march-200)"),
+    case column == 0, props.flipped {
+      True, _ -> attribute.none()
+      False, True -> attribute.class("border-l")
+      False, False -> attribute.class("border-r")
+    },
+    case row == 0, props.flipped {
+      True, _ -> attribute.none()
+      False, True -> attribute.class("border-t")
+      False, False -> attribute.class("border-b")
+    },
     case props.on_cell_click {
       option.Some(on_cell_click) -> event.on_click(on_cell_click(cell_index))
       option.None -> attribute.none()
@@ -111,6 +119,6 @@ fn cell_view(props: Props(message), cell_index: Int) {
         attrs,
       )
 
-    _, _ -> html.div(attrs, [])
+    _, _ -> html.div([attribute.class("aspect-5/7"), ..attrs], [])
   }
 }

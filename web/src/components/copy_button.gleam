@@ -10,7 +10,7 @@ import phosphor
 // Init
 // -----------------------------------------------------------------------------
 
-pub type Model(message) {
+pub type Model {
   Model(copied: Bool)
 }
 
@@ -23,7 +23,7 @@ pub type Message(message) {
   SetCopied(Bool)
 }
 
-pub fn update(model: Model(message), message: Message(message)) {
+pub fn update(model: Model, message: Message(message)) {
   case message {
     CopyValueToClipboard(props) -> #(
       model,
@@ -51,7 +51,7 @@ pub type Props(message) {
 }
 
 pub fn view(
-  model: Model(message),
+  model: Model,
   props: Props(message),
   attrs: List(Attribute(message)),
 ) {

@@ -1,4 +1,3 @@
-import core/engine/board.{type Board}
 import core/engine/mode.{type Mode}
 import core/engine/turn
 import gleam/json.{type Json}
@@ -28,12 +27,12 @@ pub fn lobby_exit(ws: Websocket, lobby_id: String) {
   |> websocket.json(ws, _)
 }
 
-pub fn lobby_set_board(ws: Websocket, lobby_id: String, board: Board) {
+pub fn lobby_set_board_size(ws: Websocket, lobby_id: String, board_size: Int) {
   json.object([
     #("lobby_id", json.string(lobby_id)),
-    #("board", board.json(board)),
+    #("board_size", json.int(board_size)),
   ])
-  |> json("lobby.set_board", _)
+  |> json("lobby.set_board_size", _)
   |> websocket.json(ws, _)
 }
 

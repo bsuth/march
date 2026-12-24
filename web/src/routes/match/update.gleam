@@ -17,6 +17,8 @@ pub fn update(model: Model, message: Message) {
       api_match_get_response(model, response)
     message.EndGameTableTurn -> end_game_table_turn(model)
     message.OnGameTableMessage(message) -> on_game_table_message(model, message)
+    message.OnUpdateTurnRequest(turn_request) ->
+      on_update_turn_request(model, turn_request)
   }
 }
 
@@ -37,8 +39,7 @@ fn api_match_get_response(
     game_table.Model(
       game_board_model: game_board.Model(hover_index: option.None),
       preview_engine: option.None,
-      turn_request: turn.Request(option.None, [], option.None),
-      turn_request_engine: engine,
+      preview_turn_index: option.None,
     )
 
   #(
@@ -48,22 +49,14 @@ fn api_match_get_response(
       game_table_model: option.Some(game_table_model),
       loading_match: False,
       match: option.Some(match),
+      turn_request: turn.Request(option.None, [], option.None),
     ),
     effect.none(),
   )
 }
 
 fn end_game_table_turn(model: Model) {
-  use game_table_model <- yuzu.some(model.game_table_model, #(
-    model,
-    effect.none(),
-  ))
-
-  wsapi.match_request_turn(
-    model.app.ws,
-    model.match_id,
-    game_table_model.turn_request,
-  )
+  wsapi.match_request_turn(model.app.ws, model.match_id, model.turn_request)
 
   #(model, effect.none())
 }
@@ -81,4 +74,8 @@ fn on_game_table_message(model: Model, message: game_table.Message(Message)) {
     Model(..model, game_table_model: option.Some(game_table_model)),
     game_table_effect,
   )
+}
+
+fn on_update_turn_request(model: Model, turn_request: turn.Request) {
+  #(Model(..model, turn_request:), effect.none())
 }

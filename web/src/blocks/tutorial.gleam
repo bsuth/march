@@ -142,15 +142,20 @@ fn footer_view(props: Props(message)) {
         _ -> [attribute.class("invisible")]
       },
       [
-        button.view([attribute.class("sm:w-32 max-sm:w-fit")], [
-          phosphor.arrow_left_regular([attribute.class("h-lh")]),
-          html.span([attribute.class("max-sm:hidden")], [
-            html.text("Previous"),
-          ]),
-        ]),
+        button.view(
+          button.Props(loading: False),
+          [attribute.class("sm:w-32 max-sm:w-fit")],
+          [
+            phosphor.arrow_left_regular([attribute.class("h-lh")]),
+            html.span([attribute.class("max-sm:hidden")], [
+              html.text("Previous"),
+            ]),
+          ],
+        ),
       ],
     ),
     button.view(
+      button.Props(loading: False),
       [
         attribute.title("Table of Contents"),
         event.on_click(props.on_internal(ToggleTableOfContents)),
@@ -163,12 +168,16 @@ fn footer_view(props: Props(message)) {
         _ -> [attribute.class("invisible")]
       },
       [
-        button.view([attribute.class("sm:w-32 max-sm:w-fit")], [
-          html.span([attribute.class("max-sm:hidden")], [
-            html.text("Next"),
-          ]),
-          phosphor.arrow_right_regular([attribute.class("h-lh")]),
-        ]),
+        button.view(
+          button.Props(loading: False),
+          [attribute.class("sm:w-32 max-sm:w-fit")],
+          [
+            html.span([attribute.class("max-sm:hidden")], [
+              html.text("Next"),
+            ]),
+            phosphor.arrow_right_regular([attribute.class("h-lh")]),
+          ],
+        ),
       ],
     ),
   ])
@@ -267,6 +276,7 @@ pub fn board_hand_view(
             True -> option.Some(on_deploy)
             False -> option.None
           },
+          on_deck_click: option.None,
           player: active_player,
           show_deck: False,
           vertical: False,

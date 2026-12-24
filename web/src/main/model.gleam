@@ -11,8 +11,6 @@ import routes/learn_standard/model as learn_standard
 import routes/learn_traits/model as learn_traits
 import routes/lobby/model as lobby
 import routes/match/model as match
-import routes/play/model as play
-import routes/playground/model as playground
 
 pub type Model {
   Model(App)
@@ -29,8 +27,6 @@ pub type Model {
   LearnTraits(learn_traits.Model)
   Lobby(lobby.Model)
   Match(match.Model)
-  Play(play.Model)
-  Playground(playground.Model)
 }
 
 pub fn get_app(model: Model) {
@@ -49,7 +45,5 @@ pub fn get_app(model: Model) {
     LearnTraits(route) -> route.app
     Lobby(route) -> route.app
     Match(route) -> route.app
-    Play(route) -> route.app
-    Playground(route) -> route.app
   }
 }

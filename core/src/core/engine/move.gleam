@@ -48,13 +48,13 @@ fn list_trait_source_indices(
   settings: Settings,
 ) {
   [
-    board.get_adjacent_indices(settings.board, dest_index)
+    board.get_adjacent_indices(settings.board_size, dest_index)
       |> list.map(fn(source_index) { #(source_index, trait.Adjacent) }),
-    board.get_diagonal_indices(settings.board, dest_index)
+    board.get_diagonal_indices(settings.board_size, dest_index)
       |> list.map(fn(source_index) { #(source_index, trait.Diagonal) }),
-    board.get_jump_indices(settings.board, dest_index)
+    board.get_jump_indices(settings.board_size, dest_index)
       |> list.map(fn(source_index) { #(source_index, trait.Jump) }),
-    board.get_mobius_indices(settings.board, dest_index)
+    board.get_mobius_indices(settings.board_size, dest_index)
       |> list.map(fn(source_index) { #(source_index, trait.Mobius) }),
   ]
   |> list.flatten()
@@ -115,19 +115,19 @@ fn list_trait_dest_indices(
   |> list.flat_map(fn(trait) {
     case trait {
       trait.Adjacent ->
-        board.get_adjacent_indices(settings.board, source_index)
+        board.get_adjacent_indices(settings.board_size, source_index)
         |> list.map(fn(dest_index) { #(dest_index, trait.Adjacent) })
 
       trait.Diagonal ->
-        board.get_diagonal_indices(settings.board, source_index)
+        board.get_diagonal_indices(settings.board_size, source_index)
         |> list.map(fn(dest_index) { #(dest_index, trait.Diagonal) })
 
       trait.Jump ->
-        board.get_jump_indices(settings.board, source_index)
+        board.get_jump_indices(settings.board_size, source_index)
         |> list.map(fn(dest_index) { #(dest_index, trait.Jump) })
 
       trait.Mobius ->
-        board.get_mobius_indices(settings.board, source_index)
+        board.get_mobius_indices(settings.board_size, source_index)
         |> list.map(fn(dest_index) { #(dest_index, trait.Mobius) })
 
       trait.AnyMarch -> []
@@ -150,10 +150,10 @@ pub fn is_valid_march_direction(
     |> list.contains(trait.AnyMarch),
   )
 
-  let source_column = source_index % settings.board.width
-  let source_row = source_index / settings.board.width
-  let dest_column = dest_index % settings.board.width
-  let dest_row = dest_index / settings.board.width
+  let source_column = source_index % settings.board_size
+  let source_row = source_index / settings.board_size
+  let dest_column = dest_index % settings.board_size
+  let dest_row = dest_index / settings.board_size
 
   case player_index, settings.doubles {
     0, False -> source_column <= dest_column && source_row <= dest_row
