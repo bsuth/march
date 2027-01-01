@@ -66,7 +66,7 @@ fn on_update_turn_request(model: Model, turn_request: turn.Request) {
 
 fn shuffle_cards(model: Model) {
   let engine = chapter.engine(model.chapter)
-  let turn_request = turn.Request(option.None, [], option.None)
+  let turn_request = turn.empty_request
 
   #(
     Model(

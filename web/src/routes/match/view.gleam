@@ -7,7 +7,6 @@ import gleam/option
 import gleam/result
 import lustre/attribute
 import lustre/element
-import lustre/element/html
 import routes/match/message
 import routes/match/model.{type Model}
 import yuzu
@@ -38,6 +37,8 @@ fn match_view(model: Model, match: Match) {
     True -> result.unwrap(user_player_index, 0) > 1
     False -> user_player_index == Ok(1)
   }
+
+  echo engine.kernel.turns
 
   game_table.view(
     game_table_model,

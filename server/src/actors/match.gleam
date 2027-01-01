@@ -159,12 +159,13 @@ fn on_request_turn(
     actor.continue(state),
   )
 
-  use engine <- yuzu.ok(
-    engine.commit_turn_request(state.engine, turn_request),
+  use <- yuzu.true(
+    engine.validate_turn_request(state.engine, turn_request),
     actor.continue(state),
   )
 
-  let assert [turn, ..] = engine.kernel.turns
+  let turn = engine.resolve_turn_request(state.engine, turn_request)
+  let engine = engine.commit_turn(state.engine, turn)
 
   dict.each(state.meta, fn(user_id, user_meta) {
     wsapi.match_turn_ended(

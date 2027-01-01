@@ -24,6 +24,9 @@ pub type Request {
   Request(lead: Option(#(Int, Int)), marches: List(Int), deploy: Option(Card))
 }
 
+pub const empty_request =
+  Request(lead: option.None, marches: [], deploy: option.None)
+
 // -----------------------------------------------------------------------------
 // Encoding / Decoding
 // -----------------------------------------------------------------------------
@@ -119,6 +122,10 @@ pub fn to_observed(turn: Turn) {
       Observed(player_index, lead, marches, deploy, option.is_some(draw))
     Observed(..) -> turn
   }
+}
+
+pub fn is_yield(turn: Turn) {
+  option.is_none(turn.lead) && option.is_none(turn.deploy)
 }
 
 pub fn undo(request: Request) {

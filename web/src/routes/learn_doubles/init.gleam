@@ -26,7 +26,7 @@ pub fn init(app: App, chapter_string: String) {
       app:,
       chapter: result.unwrap(parsed_chapter, chapter.Introduction),
       engine:,
-      turn_request: turn.Request(option.None, [], option.None),
+      turn_request: turn.empty_request,
       turn_request_engine: engine,
       tutorial_model: tutorial.Model(show_table_of_contents: False),
     ),

@@ -12,6 +12,7 @@ import core/engine/turn
 import core/util
 import gleam/bool
 import gleam/dict
+import gleam/int
 import gleam/list
 import gleam/option.{type Option}
 import gleam/result
@@ -403,9 +404,8 @@ fn panel_view(
         ),
         [attribute.class("flex-1 overflow-auto")],
       ),
-      case props.engine.loser, model.preview_engine {
-        option.Some(loser_player_index), _ ->
-          panel_game_over_view(props, loser_player_index)
+      case props.engine.winners, model.preview_engine {
+        option.Some(winners), _ -> panel_game_over_view(winners)
 
         _, option.Some(_) ->
           button.view(
@@ -429,7 +429,7 @@ fn panel_view(
   )
 }
 
-fn panel_game_over_view(props: Props(message), loser_player_index: Int) {
+fn panel_game_over_view(winners: List(Int)) {
   html.div(
     [
       attribute.class("h-10"),
@@ -437,13 +437,15 @@ fn panel_game_over_view(props: Props(message), loser_player_index: Int) {
       attribute.class("border-t font-bold"),
     ],
     [
-      html.text(case loser_player_index, props.engine.kernel.settings.doubles {
-        3, True -> "Players 1 and 3 win"
-        2, True -> "Players 2 and 4 win"
-        1, True -> "Players 1 and 3 win"
-        0, True -> "Players 2 and 4 win"
-        1, False -> "Player 1 wins"
-        _, _ -> "Player 2 wins"
+      html.text(case winners {
+        [p1, p2] ->
+          "Players "
+          <> int.to_string(p1)
+          <> " and "
+          <> int.to_string(p2)
+          <> " win"
+        [p1] -> "Player " <> int.to_string(p1) <> " wins"
+        _ -> "Draw"
       }),
     ],
   )
@@ -482,7 +484,7 @@ fn panel_end_turn_button_view(
 ) {
   let engine = props.engine
 
-  use <- yuzu.none(engine.loser, element.none())
+  use <- yuzu.none(engine.winners, element.none())
 
   let assert Ok(active_player) =
     util.get_list_index(engine.players, engine.active_player_index)

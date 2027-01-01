@@ -49,7 +49,7 @@ fn api_match_get_response(
       game_table_model: option.Some(game_table_model),
       loading_match: False,
       match: option.Some(match),
-      turn_request: turn.Request(option.None, [], option.None),
+      turn_request: turn.empty_request,
     ),
     effect.none(),
   )

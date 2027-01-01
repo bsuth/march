@@ -23,10 +23,7 @@ pub type Props(message) {
 }
 
 pub fn view(props: Props(message), attrs: List(Attribute(message))) {
-  let num_players = case props.settings.doubles {
-    True -> 4
-    False -> 2
-  }
+  let num_players = settings.get_num_players(props.settings)
 
   html.ul(
     attrs,
@@ -70,6 +67,7 @@ fn turn_view(
       turn_marches_view(turn),
       turn_deploy_view(turn),
       turn_draw_view(turn),
+      turn_yield_view(turn),
     ],
   )
 }
@@ -149,6 +147,15 @@ fn turn_draw_view(turn: Turn) {
       },
     ],
   )
+}
+
+fn turn_yield_view(turn: Turn) {
+  use <- yuzu.true(turn.is_yield(turn), element.none())
+
+  html.div([attribute.class("flex items-center gap-1")], [
+    phosphor.hourglass_regular([]),
+    html.text("Yield"),
+  ])
 }
 
 fn turn_card_view(face: Face, suit: Suit) {

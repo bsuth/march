@@ -6,6 +6,7 @@ import core/engine/position_card.{PositionCard}
 import core/engine/settings.{type Settings}
 import core/engine/turn.{type Turn}
 import core/util
+import gleam/bool
 import gleam/dict
 import gleam/dynamic/decode
 import gleam/int
@@ -23,32 +24,18 @@ pub type Engine {
   Engine(
     active_player_index: Int,
     kernel: Kernel,
-    loser: Option(Int),
     players: List(Player),
     position: Position,
+    winners: Option(List(Int)),
   )
 }
 
 pub fn new(kernel: Kernel) {
-  let engine =
-    Engine(
-      active_player_index: 0,
-      kernel: Kernel(..kernel, turns: []),
-      loser: option.None,
-      players: kernel.player_seeds,
-      position: position.new(kernel.settings.board_size),
-    )
-
-  kernel.turns
-  |> list.reverse()
-  |> list.fold(engine, commit_turn)
+  replay(kernel, list.length(kernel.turns))
 }
 
 pub fn new_kernel(settings: Settings) {
-  let num_players = case settings.doubles {
-    True -> 4
-    False -> 2
-  }
+  let num_players = settings.get_num_players(settings)
 
   let player_seeds =
     int.range(num_players - 1, -1, [], fn(players, player_index) {
@@ -67,14 +54,15 @@ pub fn replay(kernel: Kernel, turn_index: Int) {
     Engine(
       active_player_index: 0,
       kernel: Kernel(..kernel, turns: []),
-      loser: option.None,
       players: kernel.player_seeds,
       position: position.new(kernel.settings.board_size),
+      winners: option.None,
     )
 
   kernel.turns
   |> list.reverse()
   |> list.take(turn_index + 1)
+  |> list.filter(fn(turn) { !turn.is_yield(turn) })
   |> list.fold(replay_engine, commit_turn)
 }
 
@@ -86,25 +74,28 @@ pub fn json(engine: Engine) {
   json.object([
     #("active_player_index", json.int(engine.active_player_index)),
     #("kernel", kernel_json(engine.kernel)),
-    #("loser", json.nullable(engine.loser, json.int)),
     #("players", json.array(engine.players, player.json)),
     #("position", position.json(engine.position)),
+    #("winners", json.nullable(engine.winners, json.array(_, json.int))),
   ])
 }
 
 pub fn decoder() {
   use active_player_index <- decode.field("active_player_index", decode.int)
   use kernel <- decode.field("kernel", kernel_decoder())
-  use loser <- decode.field("loser", decode.optional(decode.int))
   use players <- decode.field("players", decode.list(player.decoder()))
   use position <- decode.field("position", position.decoder())
+  use winners <- decode.field(
+    "winners",
+    decode.optional(decode.list(decode.int)),
+  )
 
   decode.success(Engine(
     active_player_index:,
     kernel:,
-    loser:,
     players:,
     position:,
+    winners:,
   ))
 }
 
@@ -131,8 +122,40 @@ pub fn kernel_decoder() {
 // Lib
 // -----------------------------------------------------------------------------
 
+pub fn get_winners(engine: Engine) {
+  let num_players = settings.get_num_players(engine.kernel.settings)
+
+  use <- yuzu.false(
+    engine.kernel.turns
+      |> list.take(num_players)
+      |> list.all(turn.is_yield)
+      |> bool.and(list.length(engine.kernel.turns) >= num_players),
+    option.Some([]),
+  )
+
+  let loser =
+    list.find(engine.players, fn(player) {
+      let player_base_index =
+        settings.get_base_index(engine.kernel.settings, player.index)
+
+      case dict.get(engine.position, player_base_index) {
+        Ok(option.Some(card)) -> card.player_index % 2 != player.index % 2
+        _ -> False
+      }
+    })
+
+  loser
+  |> result.map(fn(loser) {
+    [loser.index + 1, loser.index + 3]
+    |> list.map(fn(index) { index % num_players })
+    |> list.unique()
+    |> option.Some()
+  })
+  |> result.unwrap(option.None)
+}
+
 pub fn validate_turn_request(engine: Engine, turn_request: turn.Request) {
-  use <- yuzu.none(engine.loser, False)
+  use <- yuzu.none(engine.winners, False)
 
   let assert Ok(active_player) =
     util.get_list_index(engine.players, engine.active_player_index)
@@ -159,9 +182,9 @@ pub fn validate_turn_request(engine: Engine, turn_request: turn.Request) {
       })
   })
 
-  use _ <- yuzu.ok(
+  use <- yuzu.true(
     case turn_request.lead {
-      option.None -> Ok(dict.new())
+      option.None -> True
       option.Some(lead) ->
         turn_request.marches
         |> list.prepend(lead.0)
@@ -172,6 +195,7 @@ pub fn validate_turn_request(engine: Engine, turn_request: turn.Request) {
             False -> Ok(dict.insert(indices, index, True))
           }
         })
+        |> result.is_ok()
     },
     False,
   )
@@ -373,36 +397,24 @@ pub fn apply_turn(engine: Engine, turn: Turn) {
 }
 
 pub fn commit_turn(engine: Engine, turn: Turn) {
-  engine.kernel.turns
-  |> list.prepend(turn)
-  |> fn(turns) { Kernel(..engine.kernel, turns:) }
-  |> fn(kernel) { Engine(..engine, kernel:) }
-  |> apply_turn(turn)
-  |> end_turn()
-}
+  let engine =
+    engine.kernel.turns
+    |> list.prepend(turn)
+    |> fn(turns) { Kernel(..engine.kernel, turns:) }
+    |> fn(kernel) { Engine(..engine, kernel:) }
+    |> apply_turn(turn)
 
-pub fn end_turn(engine: Engine) {
-  let loser =
-    list.find(engine.players, fn(player) {
-      let player_base_index =
-        settings.get_base_index(engine.kernel.settings, player.index)
+  let engine =
+    Engine(
+      ..engine,
+      active_player_index: case engine.kernel.settings.doubles {
+        True -> { engine.active_player_index + 1 } % 4
+        False -> { engine.active_player_index + 1 } % 2
+      },
+      winners: get_winners(engine),
+    )
 
-      case dict.get(engine.position, player_base_index) {
-        Ok(option.Some(card)) -> card.player_index % 2 != player.index % 2
-        _ -> False
-      }
-    })
-
-  case loser {
-    Ok(loser) -> Engine(..engine, loser: option.Some(loser.index))
-
-    _ ->
-      Engine(
-        ..engine,
-        active_player_index: case engine.kernel.settings.doubles {
-          True -> { engine.active_player_index + 1 } % 4
-          False -> { engine.active_player_index + 1 } % 2
-        },
-      )
-  }
+  engine
+  |> commit_turn_request(turn.empty_request)
+  |> result.unwrap(engine)
 }

@@ -49,7 +49,7 @@ fn reset_turn_request(model: Model) {
   #(
     Model(
       ..model,
-      turn_request: turn.Request(option.None, [], option.None),
+      turn_request: turn.empty_request,
       turn_request_engine: model.engine,
     ),
     effect.none(),

@@ -55,7 +55,7 @@ pub fn doubles() {
 }
 
 // -----------------------------------------------------------------------------
-// Presets
+// Lib
 // -----------------------------------------------------------------------------
 
 pub fn get_base_index(settings: Settings, player_index: Int) {
@@ -65,5 +65,12 @@ pub fn get_base_index(settings: Settings, player_index: Int) {
     True, 2 -> settings.board_size * settings.board_size - 1
     True, 1 -> settings.board_size - 1
     _, _ -> 0
+  }
+}
+
+pub fn get_num_players(settings: Settings) {
+  case settings.doubles {
+    True -> 4
+    False -> 2
   }
 }

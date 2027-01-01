@@ -181,7 +181,7 @@ pub fn view(
 // -----------------------------------------------------------------------------
 
 fn get_cell_click_messages(model: Model(message), props: Props(message)) {
-  use <- yuzu.none(props.engine.loser, dict.new())
+  use <- yuzu.none(props.engine.winners, dict.new())
 
   [
     get_cell_click_hover_source_messages(model, props),
